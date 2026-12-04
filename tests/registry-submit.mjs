@@ -762,12 +762,14 @@ test("account home, settings and security require sign-in with exact return dest
 test("signed-in account home unifies personal destinations and public profile without placing settings in contributions",async()=>{
  const {response,html}=await accountPage("/community/account");assert.equal(response.status,200);
  assert.match(html,/Account home/);assert.match(html,/Jiapeng Zhang/);
- for(const path of ["/community/mine","/community/registry/submissions","/community/account/settings","/community/account/security"])assert.ok(html.includes('href="'+path+'"'),path);
+ for(const path of ["/community/mine","/community/account/settings","/community/account/security"])assert.ok(html.includes('href="'+path+'"'),path);
+ assert.doesNotMatch(html.match(/<aside class="community-account-sidebar"[\s\S]*?<\/aside>/)?.[0] ?? "",/href="\/community\/registry\/submissions"/);
  assert.match(html,/aria-label="Account navigation"/);assert.match(html,/aria-label="Account menu"/);
  assert.match(html,/View public profile/);assert.match(html,/contributor_aaaaaaaa/);
  const mine=await accountPage("/community/mine?originalPage=2&updatePage=3");
  assert.match(mine.html,/aria-label="Account navigation"/);assert.doesNotMatch(mine.html,/name="displayName"|Generate access token|Contributor ID/);
  assert.match(mine.html,/originalPage=3/);assert.match(mine.html,/updatePage=4/);
+ assert.match(mine.html,/<a[^>]*href="\/community\/registry\/submissions"[^>]*>My Tool Submissions<\/a>/);
 });
 
 test("sign-in settings identify this session and distinguish site methods from connected accounts",async()=>{
@@ -821,5 +823,18 @@ test("account pages use compact workspace chrome while public pages retain Commu
  assert.match(html,/<h1>Jiapeng Zhang<\/h1>/);
  assert.match(html,/Your contribution summary/);assert.match(html,/View public profile/);
  const pub=await accountPage("/community/contributors","anonymous");
- assert.match(pub.html,/aria-label="Breadcrumb"/);assert.match(pub.html,/aria-label="Community"/);
+ assert.doesNotMatch(pub.html,/aria-label="Breadcrumb"/);assert.match(pub.html,/aria-label="Community"/);
+});
+
+test("home exposes one top-level sign-in or profile link based on the verified session",async()=>{
+ for(const mode of ["anonymous","session-error","ready","google","apple","new-member"]){
+  const {response,html}=await accountPage("/",mode);assert.equal(response.status,200);
+  const header=html.match(/<header class="site-header[^>]*>[\s\S]*?<\/header>/)?.[0];assert.ok(header);
+  const signedIn=!["anonymous","session-error"].includes(mode);
+  if(signedIn){assert.match(header,/<a[^>]*href="\/community\/account"[^>]*>My profile<\/a>/);assert.doesNotMatch(header,/>Sign in</);}
+  else {assert.match(header,/<a[^>]*href="\/community\/sign-in\?returnTo=%2Fcommunity%2Faccount"[^>]*>Sign in<\/a>/);assert.doesNotMatch(header,/>My profile</);}
+  const communityNav=html.match(/<nav class="community-nav"[\s\S]*?<\/nav>/)?.[0];assert.ok(communityNav);
+  assert.doesNotMatch(communityNav,/Sign in|Account menu|My profile/);
+  assert.doesNotMatch(html,/aria-label="Breadcrumb"/);
+ }
 });

@@ -3,7 +3,6 @@ export function accountLinks(capabilities: AccountCapabilities) {
   return [
     { href: "/community/account", label: "Account home", section: "Work" },
     { href: "/community/mine", label: "My Contributions", section: "Work" },
-    { href: "/community/registry/submissions", label: "My Tool Submissions", section: "Work" },
     { href: "/community/account/settings", label: "Profile settings", section: "Account" },
     { href: "/community/account/security", label: "Sign-in & access", section: "Account" },
     ...(capabilities.canManageRegistry ? [

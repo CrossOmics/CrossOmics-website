@@ -49,8 +49,24 @@
 - 角色入口包含管理员、Google、Apple、新成员和访客。切换只影响 localhost 的测试会话。
 - 预览脚本 `/private/tmp/community-account-preview.mjs`；隔离生产构建目录记录于 `/private/tmp/community-account-preview-path`。
 
+## 2026-12-03 导航精简
+
+- 私人侧栏和账户快捷菜单移除重复的 My Tool Submissions；保留 My Contributions 页面内的投稿记录按钮。投稿记录页高亮 My Contributions，管理员 Review submissions 保持独立。
+- 公开页面移除 Home / Community 面包屑，首页及 Community 页的站点顶栏统一提供认证入口：未登录 Sign in，已登录 My profile，直接进入私人账户主页。Community 第二层导航不再重复展示账户控件。
+- 状态由既有服务端会话识别，涵盖 GitHub、Google、Apple、新成员和会话接口失败。没有后端、环境变量或迁移变更。
+- 验证：完整前端测试145/145、TypeScript检查、生产构建通过；浏览器实测登录入口和个人主页跳转、投稿记录路径，以及390px手机布局（scrollWidth390，无溢出）。临时viewport已重置。
+- 新版预览：http://127.0.0.1:3054/ （切换隔离测试身份）；首页：http://127.0.0.1:3053/ 。预览使用本地测试服务，不连接生产数据库或外部登录服务。
+- 本次变更在 `codex/account-navigation-cleanup`，尚未合入 main。
+
 ## 保存位置
+
+### 2026-12-03 贡献者目录恢复
+
+- 本地代理、远程API及线上网站的 `/api/community/v2/contributors` 同时返回503。只读核查确认生产库已有贡献者表，但缺少SQL007新增的 `public_name` 字段。
+- 已对生产库执行后端main中现有的 `db/007-community-public-names.sql`。这是带事务、锁超时与 `IF NOT EXISTS` 的新增可空字段迁移；未修改账号绑定、记录内容或授权。迁移前后账号数量、贡献数量、贡献者表ACL均一致。
+- 修复后远程API、线上代理和本地代理均返回200及3个公开贡献者；姓名搜索和公开主页接口通过。浏览器实测贡献者目录、搜索JustinXre2020、进入个人主页及返回目录均正常。
+- 这是已有数据库迁移的补执行，无须重启或重新部署后端。新环境部署姓名搜索/账户资料功能前，仍须执行 `scripts/apply-public-names.py`（使用私有迁移连接），不能只执行旧的contributors迁移。
 
 - 网站分支 `codex/account-center`，工作区 `/Users/jre2000kr/.codex/worktrees/community-discovery/CrossOmics-website`。
 - 后端分支 `codex/account-center-auth`，工作区 `/private/tmp/crossomics-governance-api-20261122`；同名分支已导入持久后端仓库，不改动该仓库原分支和未跟踪文档。
-- 本轮仅提交本地功能分支，尚未合入或部署。
+- 账户中心已通过前端PR48及后端PR16合入main。12月3日的导航精简仍在独立分支，尚未合入或部署。

@@ -24,7 +24,7 @@ export default async function CommunityLayout({ children }: { children: ReactNod
     <div className="page">
       <CommunityHeader signedIn={Boolean(session?.contributor)} accountName={name} canManageRegistry={session?.canManageRegistry} canManageBounties={session?.canManageBounties} />
       <main className="community-main container">
-        <CommunityPageNavigation signedIn={Boolean(session?.contributor)} accountName={name} canManageRegistry={session?.canManageRegistry} canManageBounties={session?.canManageBounties} />
+        <CommunityPageNavigation />
         {children}
         {(discord || slack || mailto) && (
           <aside className="community-contacts" aria-label="Contact CrossOmics">

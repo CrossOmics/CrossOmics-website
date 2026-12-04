@@ -12,14 +12,13 @@ type Props = { signedIn: boolean; accountName: string } & AccountCapabilities;
 
 export function CommunityHeader({signedIn,accountName,...capabilities}:Props) {
   const privateArea = isAccountArea(usePathname());
-  return <SiteHeader compact={privateArea} controls={privateArea ? signedIn ? <AccountMenu name={accountName} {...capabilities} /> :
-    <Link className="community-secondary" href={communitySignInPath("/community/account")}>Sign in</Link> : undefined} />;
+  const controls = signedIn
+    ? privateArea ? <AccountMenu name={accountName} {...capabilities} /> : <Link className="community-secondary" href="/community/account">My profile</Link>
+    : <Link className="community-secondary" href={communitySignInPath("/community/account")}>Sign in</Link>;
+  return <SiteHeader compact={privateArea} controls={controls} />;
 }
 
-export function CommunityPageNavigation(props:Props) {
+export function CommunityPageNavigation() {
   if (isAccountArea(usePathname())) return null;
-  return <>
-    <nav className="community-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden>/</span><Link href="/">Community</Link></nav>
-    <CommunityNav {...props} />
-  </>;
+  return <CommunityNav />;
 }
