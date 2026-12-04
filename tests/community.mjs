@@ -36,7 +36,7 @@ test("community tracker is reachable from the existing site", async () => {
   const html = await response.text();
   assert.match(html, /Community Tracking/);
   assert.match(html, /href="\/community\/sign-in\?returnTo=%2Fcommunity"[^>]*>Sign in/);
-  assert.match(html, /href="\/community\/bounties"[^>]*>Bounties/);
+  assert.match(html, /href="\/community\/requests"[^>]*>Development Requests/);
   const personal = await fetch(`${base}/community/mine`, { redirect: "manual" });
   assert.equal(personal.status, 307);
   assert.equal(personal.headers.get("location"), "/community/sign-in?returnTo=%2Fcommunity%2Fmine");
@@ -287,9 +287,9 @@ test("all signed-in users can publish bounties, and editors control status", {
     const permissions = await session.json();
     assert.equal(permissions.canPostBounties, true);
     assert.equal(permissions.canManageBounties, false);
-    const listing = await fetch(`${base}/community/bounties`, { headers: headers(member) });
-    assert.match(await listing.text(), /href="\/community\/bounties\/new"[^>]*>Post a bounty/);
-    const form = await fetch(`${base}/community/bounties/new`, { headers: headers(member) });
+    const listing = await fetch(`${base}/community/requests`, { headers: headers(member) });
+    assert.match(await listing.text(), /href="\/community\/requests\/new"[^>]*>Submit a Request/);
+    const form = await fetch(`${base}/community/requests/new`, { headers: headers(member) });
     assert.match(await form.text(), /Reward or recognition/);
   } finally {
     if (id) {

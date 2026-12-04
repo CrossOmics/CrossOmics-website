@@ -9,7 +9,7 @@ export function accountLinks(capabilities: AccountCapabilities) {
       { href: "/community/admin", label: "Administration", section: "Administration" },
       { href: "/community/registry/submissions?all=1", label: "Review submissions", section: "Administration" }
     ] : []),
-    ...(capabilities.canManageBounties ? [{ href: "/community/bounties", label: "Request management", section: "Administration" }] : [])
+    ...(capabilities.canManageBounties ? [{ href: "/community/requests", label: "Request management", section: "Administration" }] : [])
   ];
 }
 

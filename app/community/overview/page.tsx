@@ -6,7 +6,7 @@ export default function CommunityOverview() {
       <div className="community-actions"><Link className="community-primary" href="/#registry">Explore Existing Tools</Link><Link className="community-secondary" href="/community/submit">Submit a Tool or Update</Link></div></header>
     <section className="community-section community-explainer"><h2>One tool, many implementations</h2><p>A tool family groups the original software and community repositories. Tool lineage shows recorded ancestry. Each repository has its own updates, author credits and evidence, so you can decide which implementation fits your research.</p></section>
     <section className="community-section"><h2>Take part</h2><div className="community-overview-links">
-      <Link href="/community/bounties"><h3>Ask for help</h3><p>Post a development or maintenance request, or contribute your expertise.</p></Link>
+      <Link href="/community/requests"><h3>Development Requests</h3><p>Submit a development or maintenance request, or contribute your expertise.</p></Link>
       <Link href="/community/contributors"><h3>Meet the contributors</h3><p>See who maintains a tool and explore members’ published contributions.</p></Link>
       <Link href="/community/governance"><h3>Follow community decisions</h3><p>Read public tool governance records and understand how maintenance works.</p></Link>
     </div></section>

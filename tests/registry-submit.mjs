@@ -382,25 +382,44 @@ test("Community proxy still forwards identity and OAuth response headers and lim
 
 test("everyone sees the bounty publishing entry and anonymous visitors return after sign-in", async () => {
   for (const mode of ["anonymous", "google", "apple", "ready"]) {
-    const response = await fetch(base + "/community/bounties", { headers: { cookie: "community_session=" + mode } });
+    const response = await fetch(base + "/community/requests", { headers: { cookie: "community_session=" + mode } });
     assert.equal(response.status, 200);
     const html = await response.text();
-    assert.match(html, /href="\/community\/bounties\/new"[^>]*>Post a Request/);
+    assert.match(html, /href="\/community\/requests\/new"[^>]*>Submit a Request/);
   }
-  const anonymous = await fetch(base + "/community/bounties/new", { redirect: "manual" });
+  const anonymous = await fetch(base + "/community/requests/new", { redirect: "manual" });
   assert.equal(anonymous.status, 307);
   assert.equal(anonymous.headers.get("location"), "/community/sign-in?returnTo=%2Fcommunity%2Fbounties%2Fnew");
 });
 
 test("all authenticated accounts see the bounty form without contributions or editor access", async () => {
   for (const mode of ["google", "apple", "ready"]) {
-    const response = await fetch(base + "/community/bounties/new", { headers: { cookie: "community_session=" + mode } });
+    const response = await fetch(base + "/community/requests/new", { headers: { cookie: "community_session=" + mode } });
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.match(html, /Reward or recognition/);
-    assert.match(html, /<button[^>]*type="submit"[^>]*>Post request/);
+    assert.match(html, /<button[^>]*type="submit"[^>]*>Publish request/);
     assert.doesNotMatch(html, /Record a contribution|editor access to post/);
   }
+});
+
+test("legacy request URLs redirect to the canonical requests path with filters intact",async()=>{
+ for(const [legacy,canonical] of [
+  ["/community/bounties?q=STAR&status=open&page=2","/community/requests?q=STAR&status=open&page=2"],
+  ["/community/bounties/new","/community/requests/new"],
+  ["/community/bounties/00000000-0000-4000-8000-000000000001?page=2","/community/requests/00000000-0000-4000-8000-000000000001?page=2"]
+ ]){
+  const response=await fetch(base+legacy,{redirect:"manual"});assert.equal(response.status,308);
+  assert.equal(response.headers.get('location'),canonical);
+ }
+});
+
+test("canonical request login destinations retain compatibility with the existing remote OAuth service",async()=>{
+ const response=await loginPage('anonymous','?'+new URLSearchParams({returnTo:'/community/requests/new'}));
+ const html=(await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
+ assert.match(html,/returnTo=%2Fcommunity%2Fbounties%2Fnew&amp;provider=github/);
+ const signedIn=await loginPage('google','?'+new URLSearchParams({returnTo:'/community/requests/new'}));
+ assert.equal(signedIn.status,307);assert.equal(signedIn.headers.get('location'),'/community/bounties/new');
 });
 
 
@@ -491,7 +510,7 @@ test("Community navigation uses task labels with a single submission entry", asy
   const html = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
   const nav = html.match(/<nav[^>]*aria-label="Community"[^>]*>(.*?)<\/nav>/s)?.[1];
   assert.ok(nav);
-  for (const label of ["Contribute", "Explore Existing Tools", "Contributors", "Public Governance", "Tools Wanted"]) assert.match(nav, new RegExp(label));
+  for (const label of ["Contribute", "Explore Existing Tools", "Contributors", "Public Governance", "Development Requests"]) assert.match(nav, new RegExp(label));
   assert.equal([...nav.matchAll(/href="\/community\/submit"/g)].length, 1);
   assert.match(html, /href="\/community\/ranking"/);
   assert.doesNotMatch(nav, />Registry<|>Bounties<|>Contributions<|Log a contribution/);

@@ -16,19 +16,19 @@ export default async function BountyPage({ params, searchParams }: {
   if (!data) return <p className="community-notice" role="status">This request is temporarily unavailable. Try refreshing this page.</p>;
   const { item, replies } = data;
   const project = httpsUrl(item.projectUrl);
-  const route = `/community/bounties/${item.id}`;
+  const route = `/community/requests/${item.id}`;
 
   return (
     <>
       <header className="community-heading">
-        <Link href="/community/bounties" className="community-link">← Back to requests</Link>
+        <Link href="/community/requests" className="community-link">← Development Requests</Link>
         <BountyTags item={item} />
         <h1 className="community-bounty-title">{item.title}</h1>
         <p className="community-record-meta">Posted by @{item.author} on <time dateTime={item.createdAt}>{item.createdAt.slice(0, 10)}</time></p>
       </header>
       <div className="community-bounty-body">
         <section aria-labelledby="bounty-details">
-          <h2 id="bounty-details">The request</h2>
+          <h2 id="bounty-details">Request details</h2>
           <p className="community-record-copy">{item.description}</p>
         </section>
         {(item.reward || project || session?.canManageBounties) && (
