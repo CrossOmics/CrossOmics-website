@@ -6,13 +6,13 @@ import { NewBountyForm } from "../BountyForms";
 
 export default async function NewBountyPage() {
   const session = await communitySession();
-  if (!session?.contributor) redirect(communitySignInPath("/community/bounties/new"));
+  if (!session?.contributor) redirect(communitySignInPath("/community/requests/new"));
   return (
     <>
       <header className="community-heading">
-        <Link href="/community/bounties" className="community-link">← Back to requests</Link>
-        <h1>Post a Request</h1>
-        <p>Describe a concrete task the community can help with.</p>
+        <Link href="/community/requests" className="community-link">← Development Requests</Link>
+        <h1>Submit a Development Request</h1>
+        <p>Describe the research software task, expected outcome and relevant project information.</p>
       </header>
       <NewBountyForm />
     </>

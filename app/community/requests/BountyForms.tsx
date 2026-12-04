@@ -15,7 +15,7 @@ export function NewBountyForm() {
     setPending(true);
     try {
       const { id } = await communityRequest<{ id: string }>("bounties", "POST", Object.fromEntries(new FormData(event.currentTarget)));
-      window.location.assign(`/community/bounties/${id}`);
+      window.location.assign(`/community/requests/${id}`);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not post the request.");
       setPending(false);
@@ -34,7 +34,7 @@ export function NewBountyForm() {
               {Object.entries(bountyCategories).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
             </select>
           </label>
-          <label className="community-field-wide">What would help?
+          <label className="community-field-wide">Scope and expected outcome
             <textarea name="description" rows={6} maxLength={4000} required placeholder="Describe the work, the expected result, and how someone can get started." />
           </label>
           <label>Project or issue URL <span>(optional)</span><input type="url" name="projectUrl" maxLength={2048} /></label>
@@ -42,7 +42,7 @@ export function NewBountyForm() {
         </div>
       </fieldset>
       {error && <p className="community-error" role="alert">{error}</p>}
-      <button className="community-primary" type="submit" disabled={pending}>{pending ? "Posting…" : "Post request"}</button>
+      <button className="community-primary" type="submit" disabled={pending}>{pending ? "Publishing…" : "Publish request"}</button>
     </form>
   );
 }
@@ -100,7 +100,7 @@ export function BountyReplyForm({ id }: { id: string }) {
     try {
       await communityRequest(`bounties/${id}/replies`, "POST", { message: new FormData(form).get("message") });
       if (window.location.search) {
-        window.location.assign(`/community/bounties/${id}#discussion`);
+        window.location.assign(`/community/requests/${id}#discussion`);
       } else {
         form.reset();
         setStatus("Reply posted.");
