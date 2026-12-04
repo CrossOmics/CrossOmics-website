@@ -60,6 +60,13 @@
 
 ## 保存位置
 
+### 2026-12-03 贡献者目录恢复
+
+- 本地代理、远程API及线上网站的 `/api/community/v2/contributors` 同时返回503。只读核查确认生产库已有贡献者表，但缺少SQL007新增的 `public_name` 字段。
+- 已对生产库执行后端main中现有的 `db/007-community-public-names.sql`。这是带事务、锁超时与 `IF NOT EXISTS` 的新增可空字段迁移；未修改账号绑定、记录内容或授权。迁移前后账号数量、贡献数量、贡献者表ACL均一致。
+- 修复后远程API、线上代理和本地代理均返回200及3个公开贡献者；姓名搜索和公开主页接口通过。浏览器实测贡献者目录、搜索JustinXre2020、进入个人主页及返回目录均正常。
+- 这是已有数据库迁移的补执行，无须重启或重新部署后端。新环境部署姓名搜索/账户资料功能前，仍须执行 `scripts/apply-public-names.py`（使用私有迁移连接），不能只执行旧的contributors迁移。
+
 - 网站分支 `codex/account-center`，工作区 `/Users/jre2000kr/.codex/worktrees/community-discovery/CrossOmics-website`。
 - 后端分支 `codex/account-center-auth`，工作区 `/private/tmp/crossomics-governance-api-20261122`；同名分支已导入持久后端仓库，不改动该仓库原分支和未跟踪文档。
 - 账户中心已通过前端PR48及后端PR16合入main。12月3日的导航精简仍在独立分支，尚未合入或部署。
