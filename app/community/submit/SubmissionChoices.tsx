@@ -17,7 +17,5 @@ export default function SubmissionChoices({ catalogId }: { catalogId?: string })
       </Link>
     </div>
     <p className="community-notice">All submissions follow the review process. <Link className="community-link" href="/community/guide#submitting">Read the contribution guide</Link>.</p>
-    <div className="community-actions"><Link className="community-link" href="/community/registry/submissions">My Tool Submissions</Link>
-      <Link className="community-link" href="/community/mine">My Contributions</Link></div>
   </>;
 }
