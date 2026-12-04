@@ -38,15 +38,16 @@ export default function RepositoryVersions({ item, governanceState, v2 = false, 
         const adminOnly = governanceState ? !!governanceState.adminPick && sameRepository(governanceState.adminPick.repository, repo.url) && !picks.length : repo.adminSelected;
         return <li key={repo.url} className={`community-repository${repo.pinned ? " is-pinned" : ""}`} data-repository={repo.url}>
           <div className="community-repository-heading"><div>
-            <div className="community-actions"><h3>{repo.name}</h3>
+            <div className="community-repository-title"><h3>{repo.name}</h3>
               {repo.pinned && <span className="community-tag community-pinned-tag">{adminOnly ? "Platform endorsement" : "Maintainer Pick"}</span>}
-              <span className="community-tag community-tag-neutral">{repo.primary ? "Original repository" : "Community implementation"}</span>
+              <span className="community-repository-kind">{repo.primary ? "Original repository" : "Community implementation"}</span>
               {typeof repo.stars === "number" && <span className="community-repository-path">{repo.stars.toLocaleString("en-US")} stars</span>}
             </div>
-            <p className="community-repository-path">{new URL(repo.url).hostname}{new URL(repo.url).pathname}</p>
           </div><p className="community-latest">{date?.kind === "publication" ? "Latest publication" : "Latest update"}<br />{date ? <time dateTime={date.value}>{date.value.slice(0, 10)}</time> : "Date unavailable"}</p></div>
+          <p className="community-repository-description">{summary.purpose}</p>
+          <div className="community-repository-footer">
+          <details className="community-update-details community-repository-details"><summary>{latest?.source === "repository" ? "Repository details" : latest?.withdrawn ? "Withdrawn version and credits" : "Update details and credits"}</summary>
           <dl className="community-value-summary">
-            <div className="community-value-purpose"><dt>Purpose</dt><dd>{summary.purpose}</dd></div>
             <div><dt>Compatibility</dt><dd>{summary.compatibility}</dd></div>
             <div><dt>Performance</dt><dd>{summary.performance}</dd></div>
             <div><dt>Evidence</dt><dd className="community-value-evidence">{benchmark && <a className="community-link" href={benchmark}>Benchmark report ↗</a>}
@@ -58,17 +59,19 @@ export default function RepositoryVersions({ item, governanceState, v2 = false, 
             {repo.benchmark.peakRss && <div><dt>Peak RSS</dt><dd>{repo.benchmark.peakRss}</dd></div>}
           </dl>}
           {picks.filter(target => target.versionId).map(target => <p className="community-repository-path" key={target.versionId}>Pick applies to {target.label || "a specific published version"}.</p>)}
-          {latest && <details className="community-update-details"><summary>{latest.source === "repository" ? "Latest repository observation" : latest.withdrawn ? "Withdrawn version and credits" : "Latest published update and credits"}</summary><ul className="community-record-list">
+          {latest && <ul className="community-record-list">
             <VersionDetails version={latest} parent={repo.lineage.find(entry => entry.version.id === latest.id)?.parent ?? null}
               upstreamParent={repo.lineage.find(entry => entry.version.id === latest.id)?.upstreamParent ?? null}
               issue={repo.lineage.find(entry => entry.version.id === latest.id)?.issue ?? null} pipelineId={item.id}
               canManage={canManage && latest.source !== "repository"} v2={v2}
               recommended={"recommendedVersionIds" in item && !!item.recommendedVersionIds?.includes(latest.id)} />
-          </ul></details>}
-          <div className="community-actions">
-            <a className="community-secondary" href={repo.url}>View repository</a>
-            <Link className="community-secondary" href={`/community/activity?${new URLSearchParams({ catalogId: item.id, repository: repo.url })}`}>View contributions</Link>
+          </ul>}
+          </details>
+          <div className="community-actions community-repository-links">
+            <a className="community-link" href={repo.url}>View repository</a>
+            <Link className="community-link" href={`/community/activity?${new URLSearchParams({ catalogId: item.id, repository: repo.url })}`}>View contributions</Link>
             <Link className="community-link" href={`/community/catalog/${item.id}/governance?${new URLSearchParams({ repository: repo.url })}`}>Governance</Link>
+          </div>
           </div>
         </li>;
       })}</ul>}

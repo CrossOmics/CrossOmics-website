@@ -324,7 +324,7 @@
 
 .community-repositories { display: grid; gap: 18px; margin-top: 20px; }
 .community-repository { min-width: 0; padding: clamp(18px, 3vw, 28px); border: 1px solid var(--community-border); border-radius: var(--community-radius); }
-.community-repository.is-pinned { border-color: var(--accent); box-shadow: inset 4px 0 var(--accent); }
+.community-repository.is-pinned { box-shadow: inset 3px 0 #bed2ed; }
 .community-repository-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .community-repository-heading > div { min-width: 0; }
 .community-repository-heading h3 { font-size: 24px; }
@@ -431,7 +431,20 @@
 .community-repository-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 285px); gap: 16px; margin-top: 22px; }
 .community-repositories { gap: 12px; margin-top: 12px; }
 .community-repository { padding: 20px 24px; }
-.community-repository-heading h3 { font-size: 22px; }
+.community-repository-heading h3 { font-size: 20px; }
+.community-repository-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.community-repository-kind { color: var(--community-quiet); font-size: 12px; }
+.community-repository-title .community-pinned-tag { font-size: 12px; }
+.community-repository > .community-repository-description { margin-top: 10px; max-width: 85ch; font-size: 15px; line-height: 1.6; }
+.community-repository-footer { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; }
+.community-repository-footer > .community-repository-details { min-width: 0; margin: 0; }
+.community-repository-details > summary { min-height: 36px; padding-block: 8px; }
+.community-repository-details[open] { flex-basis: 100%; }
+.community-repository-links { gap: 8px 20px; }
+.community-repository-links .community-link { display: inline-flex; align-items: center; min-height: 36px; font-size: 13px; }
+.community-repository-details .community-value-summary { margin: 8px 0 16px; border: 0; }
+.community-repository-details .community-value-summary dt { font-size: 13px; letter-spacing: 0; text-transform: none; }
+.community-repository-details .community-value-summary > div { padding: 8px 0; }
 .community-repository-heading .community-latest { margin: 0; font-size: 12px; text-align: right; line-height: 1.7; }
 .community-latest time { color: var(--community-ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 .community-repository-highlights { margin: 14px 0; }
