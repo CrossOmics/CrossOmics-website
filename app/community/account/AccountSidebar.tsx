@@ -7,11 +7,11 @@ import { accountLinks, type AccountCapabilities } from "@/lib/community/account-
 
 export default function AccountSidebar(capabilities: AccountCapabilities) {
   const pathname = usePathname(), query = useSearchParams();
-  const current = pathname === "/community/registry/submissions" && query.get("all") === "1" ? pathname + "?all=1" : pathname;
+  const current = pathname === "/community/registry/submissions" ? query.get("all") === "1" ? pathname + "?all=1" : "/community/mine" : pathname;
   const links = accountLinks(capabilities);
   const selected = links.find(link => link.href === current)?.label ?? "Account pages";
   const disclosure = useRef<HTMLDetailsElement>(null);
-  useEffect(() => { if (disclosure.current) disclosure.current.open = false; }, [current]);
+  useEffect(() => { if (disclosure.current) disclosure.current.open = false; }, [pathname, current]);
   const sections = ["Work", "Account", "Administration"];
   function navigation(label: string) {
     return <nav aria-label={label}>{sections.map(section => {

@@ -40,10 +40,15 @@ test('narrow account navigation starts collapsed and closes when the destination
  const Sidebar=require('../app/community/account/AccountSidebar.tsx').default;
  async function sidebar(path,query='') {await act(()=>root.render(createElement(PathnameContext.Provider,{value:path},createElement(SearchParamsContext.Provider,{value:new URLSearchParams(query)},createElement(Sidebar,{name:'Researcher',canManageRegistry:true})))));}
  await sidebar('/community/account');
+ assert.ok(!document.querySelector('aside a[href="/community/registry/submissions"]'));
  const details=document.querySelector('.community-account-mobile-nav');assert.ok(details);assert.equal(details.open,false);
  assert.match(details.querySelector('summary').textContent,/Account home/);
  await act(()=>details.querySelector('summary').click());assert.equal(details.open,true);
  assert.ok(details.querySelector('a[href="/community/account/settings"]'));
  await sidebar('/community/account/settings');assert.equal(details.open,false);assert.match(details.querySelector('summary').textContent,/Profile settings/);
+ await sidebar('/community/registry/submissions');assert.equal(details.open,false);assert.match(details.querySelector('summary').textContent,/My Contributions/);
+ assert.equal(document.querySelector('.community-account-desktop-nav a[aria-current="page"]').getAttribute('href'),'/community/mine');
+ await sidebar('/community/mine');await act(()=>details.querySelector('summary').click());assert.equal(details.open,true);
+ await sidebar('/community/registry/submissions');assert.equal(details.open,false);
  await sidebar('/community/registry/submissions','all=1');assert.match(details.querySelector('summary').textContent,/Review submissions/);
 });
