@@ -18,7 +18,6 @@ export default function ToolLineage({ item, v2 = false, canManage = false }: { i
     parent={byId.get(parents.get(version.id) ?? "") ?? null} upstreamParent={null} issue={issues.get(version.id) ?? null}
     pipelineId={item.id} canManage={canManage && version.source !== "repository"} v2={v2} recommended={recommended.includes(version.id)} />;
   return <div id="lineage" className="community-tool-lineage">
-    <p>Follow how implementations of {item.name} are related. Connections come from recorded version ancestry; unknown origins remain unconnected.</p>
     <VersionLineage toolLevel implementationLevel versions={implementations.map(node => ({ id: node.version.id, label: node.name,
       subtitle: node.version.source === "repository" ? "Observed repository update" : node.version.label,
       parent: node.parent, issue: node.issue, type: node.repository.primary ? "Original implementation" : "Community implementation",

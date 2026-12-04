@@ -31,7 +31,6 @@ export default async function RegistryDetail({ params }: { params: Promise<{ id:
         <p>{item.description}</p>
         <div className="community-actions">
           <Link className="community-secondary" href={`/community/catalog/${item.id}/governance`}>Public governance</Link>
-          <a className="community-secondary" href="#lineage">View lineage</a>
           {v2 && <Link className="community-primary" href={`/community/registry/submit?pipelineId=${item.id}`}>Submit an update</Link>}
           {managed?.data && <Link className="community-secondary" href={`/community/catalog/${item.id}/manage`}>Manage this tool</Link>}
         </div>

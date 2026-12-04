@@ -425,9 +425,9 @@
 
 /* Tool families lead; repository rows keep their evidence and actions together. */
 .community-hero h1 { font-size: clamp(32px, 4vw, 49px); max-width: 19ch; }
-.community-tool-lineage { margin-top: 32px; padding: 22px; border: 1px solid var(--community-border); border-radius: 12px; background: #f8fbff; scroll-margin-top: 90px; }
-.community-tool-lineage > p { font-size: 14px; max-width: 80ch; }
-.community-tool-lineage .community-section { margin-top: 14px; }
+.community-tool-lineage { margin-top: 24px; padding: 12px 20px; border: 1px solid var(--community-border); border-radius: 12px; scroll-margin-top: 90px; }
+.community-tool-lineage > .community-section { margin-top: 0; }
+.community-tool-lineage > .community-section > .community-record-list:empty { display: none; }
 .community-repository-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 285px); gap: 16px; margin-top: 22px; }
 .community-repositories { gap: 12px; margin-top: 12px; }
 .community-repository { padding: 20px 24px; }
@@ -502,7 +502,7 @@
 .community-value-summary dd { color: var(--community-ink); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
 .community-value-purpose dd { font-size: 16px; max-width: 85ch; }
 .community-tool-lineage { scroll-margin-top: 100px; }
-.community-lineage-history { margin-top: 22px; border-top: 1px solid var(--community-border); padding-top: 12px; }
+.community-lineage-history { margin: 8px 0 0; border-top: 1px solid var(--community-border); padding-top: 8px; }
 .community-public-name { margin-top: 28px; padding: 24px; border: 1px solid var(--community-border); border-radius: var(--community-radius); background: #f8fbff; }
 .community-public-name h2 { font-size: 20px; margin-bottom: 8px; }
 .community-public-name p { font-size: 14px; max-width: 80ch; }

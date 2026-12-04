@@ -114,9 +114,9 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
   };
 
   return <section className={repositoryName ? "community-repository-versions" : "community-section"} aria-label={repositoryName ? `${repositoryName} versions` : "Tool versions"}>
-    <div className={styles.heading}>
+    <div className={`${styles.heading}${toolLevel ? ` ${styles.compactHeading}` : ""}`}>
       {repositoryName ? <h4>{open ? `${repositoryName} lineage` : "Latest known update"}</h4> : <h2>{toolLevel ? "Tool lineage" : "Versions"}</h2>}
-      {versions.length > 0 && <button className="community-primary" type="button" aria-expanded={open} aria-controls={graphId}
+      {versions.length > 0 && <button className={toolLevel ? styles.toggle : "community-primary"} type="button" aria-expanded={open} aria-controls={graphId}
         onClick={() => setOpen(!open)}>{open ? (repositoryName ? "View latest update" : "Hide lineage") : "View lineage"}</button>}
     </div>
     {open && <div id={graphId} className={styles.graph}>
