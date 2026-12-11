@@ -1,6 +1,7 @@
 import { implementationLineage, repositoryAnchorId, repositoryGroups, repositoryVersionDate, type RepositoryItem, type RepositoryVersion } from "@/lib/community/repositories";
 import { httpsUrl } from "@/lib/community/https-url";
 import { lineageIssueLabels } from "@/lib/community/lineage";
+import { formatDay } from "@/lib/community/dates";
 import { toolTypeLabel } from "@/lib/community/tool-types";
 import { buildLineage } from "@/lib/community/lineage";
 import VersionLineage from "./VersionLineage";
@@ -59,7 +60,7 @@ export default function ToolLineage({ item }: { item: RepositoryItem; v2?: boole
           : { label: "Origin", value: "Start of this lineage" },
         { label: "Derived versions", value: list(children) },
         { label: "Repository", value: repoLink(version.repo) },
-        { label: "Recorded", value: date ? <time dateTime={date}>{new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(date))}</time> : "Date not recorded" }
+        { label: "Recorded", value: date ? <time dateTime={date}>{formatDay(date)}</time> : "Date not recorded" }
       ]} />;
   });
   return <ToolLineagePanel>

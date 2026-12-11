@@ -91,7 +91,10 @@ test('editing a trust configuration clears an earlier successful evidence result
  try{
   await act(()=>root.render(createElement(Verifier,{key:'trust-edit',eventId:evidence.events[0].body.eventId})));
   await act(()=>document.querySelector('button').click());await finishVerification();assert.match(document.querySelector('[role="status"]').textContent,/Cryptographic checks passed/);
-  const rows=[...document.querySelectorAll('tbody tr')].map(row=>[row.getAttribute('data-check'),row.getAttribute('data-status')]);assert.equal(rows.length,6);assert.ok(rows.every(([,state])=>state==='passed'||state==='not_applicable'));assert.match(document.querySelector('table').textContent,/Public key match/);
+  const rows=[...document.querySelectorAll('tbody tr')].map(row=>[row.getAttribute('data-check'),row.getAttribute('data-status')]);assert.equal(rows.length,6);assert.ok(rows.every(([check,state])=>check==='trustRoot'?state==='unpinned':state==='passed'||state==='not_applicable'));assert.match(document.querySelector('table').textContent,/Public key match/);
+  assert.match(document.querySelector('[role="status"] strong').textContent,/key not pinned/);assert.match(document.querySelector('tr[data-check="trustRoot"]').textContent,/Not pinned/);
+  await changeTrust(JSON.stringify(evidence.trust));await act(()=>document.querySelector('button').click());await finishVerification();
+  assert.equal(document.querySelector('tr[data-check="trustRoot"]').getAttribute('data-status'),'passed');assert.equal(document.querySelector('[role="status"] strong').textContent,'Cryptographic checks passed');
   await changeTrust(JSON.stringify({...evidence.trust,keyId:'unverified-key'}));assert.equal(Boolean(document.querySelector('[role="status"]')),false);assert.doesNotMatch(document.body.textContent,/Cryptographic checks passed/);
  }finally{fetchHandler=null;}
 });

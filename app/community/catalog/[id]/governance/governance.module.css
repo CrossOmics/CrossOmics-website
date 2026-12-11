@@ -238,3 +238,11 @@
   .checkTable td:last-child { min-width: 0; }
   .checkDetail { margin-top: 4px; }
 }
+
+/* Tab being opened: the old view dims until the server sends the new one. */
+.tabPending { opacity: .6; animation: tabPulse 1s ease-in-out infinite; }
+@keyframes tabPulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .tabPending { animation: none; } }
+.explorer:has([data-pending="true"]) .tabs + section { opacity: .55; transition: opacity .15s; pointer-events: none; }
+.prose > p { margin: 0 0 12px; max-width: 75ch; line-height: 1.65; }
+.prose > h2 + p { margin-top: 8px; }

@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/community/dates";
 import Link from "next/link";
 import type { Contribution } from "@/lib/community/types";
 import { impactMetrics, subjectKinds } from "@/lib/community/types";
@@ -29,7 +30,7 @@ export default function ContributionList({ items, mine = false }: { items: Contr
             </div>
             <h3>{item.catalogId ? <Link href={`/community/catalog/${item.catalogId}`}>{item.subjectName}</Link> : item.subjectName}</h3>
             <p className="community-record-meta">
-              {subjectKinds[item.subjectKind]} · <Link href={memberHref}>{name}</Link> · <time dateTime={item.occurredOn}>{item.occurredOn}</time> · via {item.channel === "gardener" ? "Gardener" : "Web"}
+              {subjectKinds[item.subjectKind]} · <Link href={memberHref}>{name}</Link> · <time dateTime={item.occurredOn}>{formatDay(item.occurredOn)}</time> · via {item.channel === "gardener" ? "Gardener" : "Web"}
             </p>
             <p className="community-record-copy">{item.summary}</p>
             <div className="community-actions">
@@ -43,7 +44,7 @@ export default function ContributionList({ items, mine = false }: { items: Contr
                   const url = httpsUrl(evidenceUrl);
                   const label = `${impactMetrics[metric]} ${value.toLocaleString("en-US")}${value === 0 ? " (none observed)" : ""}`;
                   return <li key={metric}>{url ? <a href={url} className="community-link">{label} ↗</a> : label}
-                    {observedAt && <small> Recorded <time dateTime={observedAt}>{observedAt.slice(0, 10)}</time></small>}
+                    {observedAt && <small> Recorded <time dateTime={observedAt}>{formatDay(observedAt)}</time></small>}
                   </li>;
                 })}</ul>
               )}

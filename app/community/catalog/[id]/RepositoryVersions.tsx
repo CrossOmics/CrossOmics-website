@@ -6,7 +6,7 @@ import type { GovernanceState } from "@/lib/community/governance";
 import { browseRepositories, repositoryAnchorId, repositoryGroups, repositoryVersionDate, repositorySummary, sameRepository, type RepositoryItem } from "@/lib/community/repositories";
 import VersionDetails from "./VersionDetails";
 
-const displayDate = (value: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
+import { formatDay as displayDate } from "@/lib/community/dates";
 
 export default function RepositoryVersions({ item, governanceState, v2 = false, canManage = false }: {
   item: RepositoryItem; v2?: boolean; canManage?: boolean; governanceState?: GovernanceState;
