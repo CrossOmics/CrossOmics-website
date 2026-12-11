@@ -44,6 +44,9 @@ test('each evidence check is reported separately so a reader can see which one f
  const other=evidence(),swapped=await api.verifyGovernanceEvidence(other,data.trust);
  assert.equal(status(swapped).trustRoot,'failed');assert.equal(status(swapped).signatures,'failed');assert.equal(status(swapped).hashes,'passed');
  assert.equal(swapped.message,'The evidence does not match the supplied trust root.');
+ const unpinned=await api.verifyGovernanceEvidence(data,data.trust,{pinned:false});
+ assert.equal(unpinned.valid,true);assert.equal(status(unpinned).trustRoot,'unpinned');assert.match(unpinned.message,/not pinned/);
+ const unpinnedSwap=await api.verifyGovernanceEvidence(other,data.trust,{pinned:false});assert.equal(status(unpinnedSwap).trustRoot,'failed');
  const empty=evidence();empty.events=[];const truncated=await api.verifyGovernanceEvidence(empty,empty.trust);
  assert.equal(truncated.valid,false);assert.ok(truncated.checks.every(check=>check.status==='not_run'));assert.equal(truncated.message,'Missing or truncated event history.');
 });

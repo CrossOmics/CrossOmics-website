@@ -806,3 +806,9 @@
 .community-lineage-versions em { font-style: normal; font-size: 12px; color: var(--community-accent); }
 .community-lineage-more { margin: 6px 0 0; color: var(--community-quiet); font-size: 13px; }
 @media (max-width: 640px) { .community-lineage-details-link { margin-left: 0; width: 100%; } }
+
+/* Site 404 */
+.community-not-found { padding-top: 72px; padding-bottom: 96px; max-width: 640px; }
+.community-not-found-code { margin: 0 0 8px; font-size: 14px; font-weight: 600; letter-spacing: .08em; color: var(--community-accent); }
+.community-not-found h1 { margin: 0 0 12px; }
+.community-not-found > p:not(.community-not-found-code) { margin: 0 0 24px; color: var(--community-quiet); line-height: 1.6; }

@@ -94,7 +94,7 @@ async function merkle(events: GovernanceEvent[]): Promise<string> {
   return digest(join(new Uint8Array([1]), hexBytes(await merkle(events.slice(0, split))), hexBytes(await merkle(events.slice(split)))));
 }
 export type EvidenceCheckKey = "hashes" | "signatures" | "chain" | "inclusion" | "appendOnly" | "trustRoot";
-export type EvidenceCheck = { key: EvidenceCheckKey; label: string; description: string; status: "passed" | "failed" | "not_applicable" | "not_run"; detail: string };
+export type EvidenceCheck = { key: EvidenceCheckKey; label: string; description: string; status: "passed" | "failed" | "not_applicable" | "not_run" | "unpinned"; detail: string };
 export type EvidenceResult = { valid: boolean; independentlyWitnessed: false; message: string; checks: EvidenceCheck[] };
 const evidenceCheckLabels: Record<EvidenceCheckKey, string> = {
   hashes: "Event hashes", signatures: "Service signatures", chain: "Hash chain",
@@ -116,9 +116,13 @@ const evidenceFailureOrder: EvidenceCheckKey[] = ["trustRoot", "chain", "hashes"
  * The caller supplies the trust root. A key bundled in evidence never establishes trust.
  * Every check runs on its own, so the result lists each one as passed or failed.
  */
-export async function verifyGovernanceEvidence(evidence: GovernanceEvidence, trusted: GovernanceTrust): Promise<EvidenceResult> {
+/**
+ * `pinned` is false when the trust root came from the service itself rather than a copy the
+ * reader saved earlier: a matching key then proves nothing, so the check is reported as unpinned.
+ */
+export async function verifyGovernanceEvidence(evidence: GovernanceEvidence, trusted: GovernanceTrust, { pinned = true }: { pinned?: boolean } = {}): Promise<EvidenceResult> {
   const results = new Map<EvidenceCheckKey, Pick<EvidenceCheck, "status" | "detail">>();
-  const run = async (key: EvidenceCheckKey, check: () => Promise<string | { status: "not_applicable"; detail: string }>, fallback: string) => {
+  const run = async (key: EvidenceCheckKey, check: () => Promise<string | { status: "not_applicable" | "unpinned"; detail: string }>, fallback: string) => {
     try {
       const outcome = await check();
       results.set(key, typeof outcome === "string" ? { status: "passed", detail: outcome } : outcome);
@@ -129,14 +133,15 @@ export async function verifyGovernanceEvidence(evidence: GovernanceEvidence, tru
   const finish = (fallbackMessage?: string): EvidenceResult => {
     const checks = evidenceCheckOrder.map(key => ({ key, label: evidenceCheckLabels[key], description: evidenceCheckDescriptions[key], ...(results.get(key) ?? { status: "not_run" as const, detail: "Not checked because the evidence package is incomplete." }) }));
     const failed = evidenceFailureOrder.map(key => checks.find(check => check.key === key)!).find(check => check.status === "failed");
-    const valid = !fallbackMessage && !failed && checks.every(check => check.status === "passed" || check.status === "not_applicable");
-    return { valid, independentlyWitnessed: false, checks, message: fallbackMessage ?? failed?.detail ?? "Event hashes, service signatures, inclusion and supplied history are consistent with this trust root." };
+    const valid = !fallbackMessage && !failed && checks.every(check => check.status === "passed" || check.status === "not_applicable" || check.status === "unpinned");
+    return { valid, independentlyWitnessed: false, checks, message: fallbackMessage ?? failed?.detail ?? (checks.some(check => check.status === "unpinned") ? "Event hashes, service signatures, inclusion and supplied history are consistent with the service's current key. The key itself was not pinned." : "Event hashes, service signatures, inclusion and supplied history are consistent with this trust root.") };
   };
   const { events, checkpoint, selectedIndex } = evidence ?? ({} as GovernanceEvidence);
   if (!Array.isArray(events) || !events.length || !checkpoint?.body || !Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= events.length || events.length !== checkpoint.body.treeSize) return finish("Missing or truncated event history.");
 
   await run("trustRoot", async () => {
     if (trusted.signatureType !== "service" || checkpoint.body.logId !== trusted.logId || checkpoint.body.keyId !== trusted.keyId || evidence.trust.logId !== trusted.logId || evidence.trust.keyId !== trusted.keyId || canonicalGovernance(evidence.trust.publicKey) !== canonicalGovernance(trusted.publicKey)) throw new Error("The evidence does not match the supplied trust root.");
+    if (!pinned) return { status: "unpinned", detail: `Compared with the service's current configuration (key ${trusted.keyId}), so a replaced key would still match. Paste a configuration you saved earlier to pin the key.` };
     return `Log ${trusted.logId} and key ${trusted.keyId} match the trust configuration used for this check.`;
   }, "The evidence does not match the supplied trust root.");
 

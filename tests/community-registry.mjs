@@ -288,3 +288,10 @@ test("historical implementation ancestry does not inherit an unrelated latest-ve
  assert.equal(derived.parent,"base");assert.equal(derived.issue,null);
  assert.equal(repositories.repositoryGroups(tool).find(group=>group.url===fork).lineage.find(entry=>entry.version.id==="latest").issue,"missing-parent");
 });
+
+test("community dates use one day format and leave unknown values alone", async () => {
+  const { formatDay } = await loadProjection("dates");
+  assert.equal(formatDay("2026-11-09"), "Nov 9, 2026");
+  assert.equal(formatDay("2026-11-19T23:30:00Z"), "Nov 19, 2026");
+  assert.equal(formatDay("not a date"), "not a date");
+});

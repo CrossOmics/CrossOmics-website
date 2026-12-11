@@ -27,7 +27,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       <p>{repo ? "Published updates and contribution records for this repository." : "Explore the work behind community tools, or find a member to see their published contributions."}</p>
       <div className="community-actions">
         <Link className="community-secondary" href="/community/contributors">Find contributors</Link></div>
-      {repository && <p className="community-repository-path">{repository}</p>}
+      {repository && <p className="community-repository-path"><a className="community-link" href={repository}>{repository.replace(/^https:\/\//, "")}</a></p>}
     </header>
     {repo && <section className="community-section"><h2>Published repository updates</h2>
       {!repo.versions.filter(version => version.source !== "repository").length ? <p className="community-notice">No reviewed updates have been published for this repository yet.</p> :

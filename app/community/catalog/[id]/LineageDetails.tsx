@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { formatDay } from "@/lib/community/dates";
 
 export type LineageFact = { label: string; value: ReactNode };
 export type LineageHistoryEntry = { id: string; label: string; date: string | null; current: boolean };
@@ -25,13 +26,10 @@ export default function LineageDetails({ versionId, title, kind, version, withdr
     {history && history.length > 0 && <div className="community-lineage-versions">
       <p>Versions in this repository</p>
       <ol>{history.map(entry => <li key={entry.id} aria-current={entry.current ? "true" : undefined}>
-        <span>{entry.label}</span>{entry.date && <time dateTime={entry.date}>{lineageDate(entry.date)}</time>}{entry.current && <em>Shown in lineage</em>}
+        <span>{entry.label}</span>{entry.date && <time dateTime={entry.date}>{formatDay(entry.date)}</time>}{entry.current && <em>Shown in lineage</em>}
       </li>)}</ol>
       {moreHistory > 0 && <p className="community-lineage-more">{moreHistory} earlier {moreHistory === 1 ? "version is" : "versions are"} in the complete version history.</p>}
     </div>}
   </li>;
 }
 
-export function lineageDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
-}
