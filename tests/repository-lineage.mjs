@@ -78,12 +78,12 @@ test("tool lineage spans repositories while cards link to repository contributio
   const nodes = [...document.querySelectorAll("button[aria-pressed]")];
   assert.equal(nodes.length, 2);
   assert.match(nodes.find(node => node.textContent.includes("fork-root")).getAttribute("aria-label"), /based on Tool/);
-  const detailLink = [...document.querySelectorAll('#lineage [data-version-id] a')].find(link => link.textContent === "View details");
+  const detailLink = [...document.querySelectorAll('#lineage [data-version-id] a')].find(link => link.textContent === "View in Repository versions");
   assert.ok(detailLink);
   const target = document.getElementById(decodeURIComponent(new URL(detailLink.href).hash.slice(1)));
   assert.equal(target?.dataset.repository, fork);
   await act(() => nodes.find(node => node.getAttribute("aria-label").startsWith("Tool,")).click());
-  const originalLink = [...document.querySelectorAll('#lineage [data-version-id] a')].find(link => link.textContent === "View details");
+  const originalLink = [...document.querySelectorAll('#lineage [data-version-id] a')].find(link => link.textContent === "View in Repository versions");
   assert.equal(document.getElementById(decodeURIComponent(new URL(originalLink.href).hash.slice(1)))?.dataset.repository, upstream);
   await act(() => nodes.find(node => node.textContent.includes("fork-root")).click());
   const history=document.querySelector("#lineage .community-lineage-history");
@@ -95,7 +95,27 @@ test("tool lineage spans repositories while cards link to repository contributio
   await act(() => [...history.querySelectorAll("button[aria-pressed]")].find(node=>node.getAttribute("aria-label").startsWith("v1,")).click());
   assert.equal(history.querySelector("[data-version-id]").dataset.versionId, "v1");
   assert.equal(history.querySelectorAll("[data-version-id]").length, 1);
-  assert.match(document.querySelector("[data-version-id]").textContent, /Withdraw this version/);
+  const versionPanel = history.querySelector("[data-version-id]").textContent;
+  assert.doesNotMatch(versionPanel, /Withdraw this version|Original authors|Upstream citation/);
+  assert.match(versionPanel, /Derived versions/);
+  assert.match(versionPanel, /View in Repository versions/);
+});
+
+test("lineage panels explain relationships and leave version cards to Repository versions", async () => {
+  await act(() => root.render(createElement(AppRouterContext.Provider, { value: { refresh() {} } },
+    createElement("div", { key: "relationships" }, createElement(LineageFixture, { item, v2: true, canManage: true }), createElement(Repositories, { item, v2: true, canManage: true })))));
+  await act(() => document.querySelector('header button[aria-controls="lineage"]').click());
+  const nodes = [...document.querySelectorAll("button[aria-pressed]")];
+  await act(() => nodes.find(node => node.getAttribute("aria-label").startsWith("Tool,")).click());
+  const original = document.querySelector("#lineage [data-version-id]").textContent;
+  assert.match(original, /Start of this lineage/);
+  assert.match(original, /Derived implementations/);
+  assert.match(original, /Versions in this repository/);
+  await act(() => nodes.find(node => node.textContent.includes("fork-root")).click());
+  const fork = document.querySelector("#lineage [data-version-id]").textContent;
+  assert.match(fork, /Based onTool /);
+  assert.doesNotMatch(fork, /Withdraw this version|Update by|All credits|Cite this version/);
+  assert.match([...document.querySelectorAll(".community-repository")].map(card => card.textContent).join(" "), /Withdraw this version/);
 });
 
 test("repository search reports an empty result and update sorting retains picks first", async () => {
@@ -114,7 +134,7 @@ test("lineage details reveal the matching repository through filters and repeate
   await act(() => root.render(createElement(AppRouterContext.Provider, { value: { refresh() {} } },
     createElement("div", { key: "repository-jump" }, createElement(LineageFixture, { item: tool }), createElement(Repositories, { item: tool })))));
   await act(() => document.querySelector('header button[aria-controls="lineage"]').click());
-  const link = [...document.querySelectorAll('#lineage [data-version-id] a')].find(anchor => anchor.textContent === "View details");
+  const link = [...document.querySelectorAll('#lineage [data-version-id] a')].find(anchor => anchor.textContent === "View in Repository versions");
   const id = decodeURIComponent(new URL(link.href).hash.slice(1));
   const search = document.querySelector('input[type="search"]');
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;

@@ -786,3 +786,23 @@
 .community-repository-more .community-record-list { margin-top: 6px; }
 .community-repository-more .community-update-details .community-record, .community-repository-more .community-record { padding: 18px 20px; background: #fff; border: 1px solid var(--community-border); border-radius: 12px; }
 @media (max-width: 640px) { .community-repository-head .community-repository-links { margin-left: 0; width: 100%; } }
+
+/* Lineage panel: relationship details only */
+.community-lineage-details { display: flex; flex-direction: column; gap: 14px; }
+.community-record.community-lineage-details > * + * { margin-top: 0; }
+.community-lineage-details-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.community-lineage-details-head h4 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+.community-lineage-details-version { font-size: 14px; color: var(--community-quiet); }
+.community-lineage-details-link { margin-left: auto; font-size: 14px; font-weight: 500; }
+.community-lineage-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 24px; margin: 0; font-size: 14px; }
+.community-lineage-facts dt { color: var(--community-quiet); font-size: 12px; margin-bottom: 2px; }
+.community-lineage-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.community-lineage-versions { padding-top: 12px; border-top: 1px solid var(--community-border); font-size: 14px; }
+.community-lineage-versions > p:first-child { margin: 0 0 6px; color: var(--community-quiet); font-size: 12px; }
+.community-lineage-versions ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.community-lineage-versions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.community-lineage-versions li span { font-weight: 500; }
+.community-lineage-versions time { color: var(--community-quiet); font-size: 13px; }
+.community-lineage-versions em { font-style: normal; font-size: 12px; color: var(--community-accent); }
+.community-lineage-more { margin: 6px 0 0; color: var(--community-quiet); font-size: 13px; }
+@media (max-width: 640px) { .community-lineage-details-link { margin-left: 0; width: 100%; } }

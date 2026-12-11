@@ -105,7 +105,7 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
         onClick={() => setOpen(!open)}>{open ? (repositoryName ? "View latest update" : "Hide lineage") : "View lineage"}</button>}
     </div>}
     {open && <div id={graphId} className={styles.graph}>
-      <div className={styles.caption}><span>{implementationLevel ? "Implementation lineage" : "Version lineage"}</span><span>{implementationLevel ? "Select an implementation to view its published update" : "Select a version to view details"}</span></div>
+      <div className={styles.caption}><span>{implementationLevel ? "Implementation lineage" : "Version lineage"}</span><span>{implementationLevel ? "Select an implementation to see where it comes from" : "Select a version to see its place in the history"}</span></div>
       <div className={styles.toolbar} role="group" aria-label="Lineage view controls">
         <button type="button" className="community-secondary" aria-label="Zoom out" disabled={view.scale <= .1}
           onClick={() => updateView(zoomLineage(viewRef.current,viewRef.current.scale/1.25,center()))}>−</button>
