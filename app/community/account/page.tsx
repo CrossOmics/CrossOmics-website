@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAccount } from "@/lib/community/account";
 import { personalContributions, publicContributor } from "@/lib/community/service";
 import PersonalEntries from "../mine/PersonalEntries";
 import { AccountUnavailable } from "./AccountFrame";
+
+export const metadata: Metadata = { title: "Account", robots: { index: false } };
 
 export default async function AccountHome() {
   const {session,profile,name} = await requireAccount("/community/account");

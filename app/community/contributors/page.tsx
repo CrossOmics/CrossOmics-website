@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { publicContributors } from "@/lib/community/service";
+import { publicLogin } from "@/lib/community/names";
+
+export const metadata: Metadata = { title: "Contributors" };
 
 export default async function Contributors({searchParams}: {searchParams: Promise<{q?: string; page?: string}>}) {
   const query = await searchParams;
@@ -15,7 +19,7 @@ export default async function Contributors({searchParams}: {searchParams: Promis
       {!data.items.length && <p className="community-notice">{q ? "No contributors match this search. Try another name." : "Published contributor profiles will appear here as members contribute."}</p>}
       <ul className="community-contributor-directory">{data.items.map(member => <li key={member.slug}>
         <span className="community-avatar" aria-hidden>{([...member.name][0] ?? "").toUpperCase()}</span><div><h2><Link href={`/community/contributors/${member.slug}`}>{member.name}</Link></h2>
-          {member.login && <p>@{member.login}</p>}<Link className="community-link" href={`/community/contributors/${member.slug}`}>View maintained tools and contributions</Link></div></li>)}</ul>
+          {publicLogin(member.login) && <p>@{publicLogin(member.login)}</p>}<Link className="community-link" href={`/community/contributors/${member.slug}`}>View maintained tools and contributions</Link></div></li>)}</ul>
       {(data.page > 1 || data.hasMore) && <nav className="community-actions community-pager" aria-label="Contributor pages">
         {data.page > 1 && <Link className="community-secondary" href={pageHref(data.page-1)}>Previous page</Link>}<span>Page {data.page}</span>
         {data.hasMore && <Link className="community-secondary" href={pageHref(data.page+1)}>Next page</Link>}</nav>}

@@ -286,6 +286,9 @@
 .community-record h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .community-record-meta, .community-record p { font-size: 14px; }
 .community-record-copy { white-space: pre-wrap; }
+.community-record-more { margin: 6px 0 12px; }
+.community-record-more > summary { cursor: pointer; color: var(--community-accent, var(--accent)); font-size: 14px; font-weight: 600; width: fit-content; }
+.community-record-more[open] > summary { margin-bottom: 8px; }
 .community-record code { display: block; font-size: 12px; overflow-wrap: anywhere; }
 .community-impact { margin-top: 14px; padding: 10px 0 0; border-top: 1px solid var(--community-border); }
 .community-impact h4 { margin-bottom: 5px; }

@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { bountyStatuses } from "@/lib/community/types";
 import { communityBounties } from "@/lib/community/service";
 import { BountyPager, BountyTags } from "./BountyMeta";
+import { formatDay } from "@/lib/community/dates";
+
+export const metadata: Metadata = { title: "Development requests" };
 
 export default async function BountiesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
   const params = await searchParams;
@@ -42,7 +46,7 @@ export default async function BountiesPage({ searchParams }: { searchParams: Pro
                 </div>
                 <div className="community-bounty-meta">
                   <span>{item.replyCount} {item.replyCount === 1 ? "reply" : "replies"}</span>
-                  <time dateTime={item.createdAt}>{item.createdAt.slice(0, 10)}</time>
+                  <time dateTime={item.createdAt}>{formatDay(item.createdAt)}</time>
                   {item.reward && <strong>{item.reward}</strong>}
                 </div>
               </li>

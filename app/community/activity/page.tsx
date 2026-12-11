@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { communityCatalogItem, communityContributions, communitySession, registryV2Item } from "@/lib/community/service";
 import { repositoryGroups, sameRepository, repositoryUrl } from "@/lib/community/repositories";
 import ContributionList, { ContributionPager } from "../ContributionList";
 import VersionDetails from "../catalog/[id]/VersionDetails";
+
+export const metadata: Metadata = { title: "Contribution history" };
 
 export const dynamic = "force-dynamic";
 

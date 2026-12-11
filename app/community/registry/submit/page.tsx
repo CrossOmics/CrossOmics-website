@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { communitySignInPath } from "@/lib/community/return-path";
 import Link from "next/link";
 import { communitySession, registryV2Catalog } from "@/lib/community/service";
 import RegistryForm from "./RegistryForm";
 import RegistryFormV2 from "./RegistryFormV2";
+
+export const metadata: Metadata = { title: "Submit a tool or update", robots: { index: false } };
 
 const path = "/community/registry/submit";
 const legacyResults: Record<string, string> = {

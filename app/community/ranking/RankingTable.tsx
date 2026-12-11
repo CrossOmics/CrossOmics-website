@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { RegistryItem } from "@/lib/community/types";
 import { httpsUrl } from "@/lib/community/https-url";
+import { formatDay } from "@/lib/community/dates";
 
 function count(value: number | null | undefined) {
   return value == null ? "—" : value.toLocaleString("en-US");
@@ -44,7 +45,7 @@ export default function RankingTable({ items, years, label }: { items: RegistryI
                   {metrics?.priority?.toFixed(4) ?? "—"}
                   <span className="community-score-track" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(1, metrics?.priority ?? 0)) * 100}%` }} /></span>
                 </td>
-                <td>{updated ? (project ? <a href={project}><time dateTime={updated}>{updated.slice(0, 10)}</time></a> : <time dateTime={updated}>{updated.slice(0, 10)}</time>) : "—"}</td>
+                <td>{updated ? (project ? <a href={project}><time dateTime={updated}>{formatDay(updated)}</time></a> : <time dateTime={updated}>{formatDay(updated)}</time>) : "—"}</td>
                 <td>{maintenance?.status === "available" && replacement ? (
                   <a className="community-tag community-maintenance-available" href={replacement}>Available</a>
                 ) : <span className={`community-tag ${maintenance?.status === "planned" ? "community-maintenance-planned" : "community-tag-neutral"}`}>{maintenance?.status === "planned" ? "Planned" : maintenance?.status === "available" ? "Available" : "Not registered"}</span>}</td>

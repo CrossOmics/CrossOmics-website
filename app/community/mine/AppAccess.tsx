@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { communityRequest } from "../client";
+import { formatDay } from "@/lib/community/dates";
 
 export default function AppAccess({ serviceUrl, desktopAuth }: { serviceUrl?: string; desktopAuth?: boolean }) {
   const [credential, setCredential] = useState<{ token: string; expiresAt: string } | null>(null);
@@ -45,7 +46,7 @@ export default function AppAccess({ serviceUrl, desktopAuth }: { serviceUrl?: st
           onClick={() => change("REVOKE_DESKTOP")}>Revoke desktop sessions</button>}
       </div>
       {credential && <label>Access token<input value={credential.token} readOnly onFocus={(event) => event.target.select()} />
-        <span>Copy this token now. It expires {credential.expiresAt.slice(0, 10)}.</span>
+        <span>Copy this token now. It expires {formatDay(credential.expiresAt)}.</span>
       </label>}
       {status && <p role="status">{status}</p>}
       {error && <p role="alert" className="community-error">{error}</p>}

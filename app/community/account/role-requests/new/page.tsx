@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {requireAccount} from "@/lib/community/account";
 import {registryV2Catalog,roleRequests} from "@/lib/community/service";
 import {AccountUnavailable} from "../../AccountFrame";
 import RequestForm from "../RequestForm";
+
+export const metadata: Metadata = { title: "Request a role", robots: { index: false } };
 export default async function NewRoleRequest({searchParams}:{searchParams:Promise<{role?:string;toolId?:string}>}){
  const query=await searchParams,role=query.role==="platform_admin"?"platform_admin":"tool_maintainer";
  const params=new URLSearchParams();if(query.role)params.set("role",role);if(query.toolId&&/^cp_[a-z0-9_]{1,61}$/.test(query.toolId))params.set("toolId",query.toolId);

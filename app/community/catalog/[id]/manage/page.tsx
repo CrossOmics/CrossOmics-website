@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { communitySignInPath } from "@/lib/community/return-path";
@@ -5,6 +6,8 @@ import { communitySession, toolManagement } from "@/lib/community/service";
 import EditProjectMetadata from "../EditProjectMetadata";
 import RecommendationsForm from "./RecommendationsForm";
 import MaintainersForm from "./MaintainersForm";
+
+export const metadata: Metadata = { title: "Manage tool", robots: { index: false } };
 
 export default async function ManageTool({params}:{params:Promise<{id:string}>}) {
   const [{id},session]=await Promise.all([params,communitySession()]);

@@ -1,6 +1,8 @@
 import type { RegistrySubmissionV2 } from "@/lib/community/registry-v2";
 import { httpsUrl } from "@/lib/community/https-url";
 import ReviewForm from "../../../registry/submissions/ReviewForm";
+import { memberLabel } from "@/lib/community/names";
+import { formatDay } from "@/lib/community/dates";
 
 export type UpdateReviewItem = Pick<RegistrySubmissionV2, "id" | "name" | "label" | "description" | "changeSummary" | "repository" | "evidenceUrl" | "commit" | "parentVersionId" | "createdAt"> & { submitterLogin: string; ownSubmission: boolean };
 
@@ -17,7 +19,7 @@ export default function UpdateReviewQueue({ submissions, publishingAvailable }: 
           const evidence = httpsUrl(item.evidenceUrl);
           return <li key={item.id} className="community-record">
             <h3>{item.name} · {item.label}</h3>
-            <p>Submitted by @{item.submitterLogin} · {item.createdAt.slice(0, 10)}</p>
+            <p>Submitted by {memberLabel(null, item.submitterLogin)} · {formatDay(item.createdAt)}</p>
             <p>{item.description}</p>
             {item.changeSummary && item.changeSummary !== item.description && <p>{item.changeSummary}</p>}
             <div className="community-actions">

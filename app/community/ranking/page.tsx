@@ -3,9 +3,10 @@ import Link from "next/link";
 import { communityCatalog } from "@/lib/community/service";
 import { maintenanceRanking, rankingReasons } from "@/lib/community/ranking";
 import RankingTable from "./RankingTable";
+import { formatDay } from "@/lib/community/dates";
 
 export const metadata: Metadata = {
-  title: "Maintenance ranking | CrossOmics Community",
+  title: "Maintenance ranking",
   description: "Pipelines that may need community attention, ranked by citations and original repository activity."
 };
 
@@ -28,8 +29,8 @@ export default async function MaintenanceRankingPage() {
             <div className="community-section-heading">
               <div><h2 id="ranking-title">Ranking</h2><p>{data.ranked.length} ranked pipelines · Highest priority first</p></div>
               <div className="community-ranking-dates">
-                {data.collectedAt && <p>Metrics collected <time dateTime={data.collectedAt}>{data.collectedAt.slice(0, 10)}</time></p>}
-                <p>Registry updated <time dateTime={catalog.generatedAt}>{catalog.generatedAt.slice(0, 10)}</time></p>
+                {data.collectedAt && <p>Metrics collected <time dateTime={data.collectedAt}>{formatDay(data.collectedAt)}</time></p>}
+                <p>Registry updated <time dateTime={catalog.generatedAt}>{formatDay(catalog.generatedAt)}</time></p>
               </div>
             </div>
             <p className="community-ranking-help">Open a pipeline to explore its repositories and versions. Scroll the table horizontally for all metrics.</p>

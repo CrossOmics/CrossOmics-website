@@ -3,6 +3,7 @@ import type { PersonalEntry } from "@/lib/community/tool-maintenance";
 import { toolTypeLabel } from "@/lib/community/tool-types";
 import { httpsUrl } from "@/lib/community/https-url";
 import ContributionList from "../ContributionList";
+import { formatDay } from "@/lib/community/dates";
 
 const statuses={submitted:"Awaiting review",published:"Published",rejected:"Rejected"};
 export default function PersonalEntries({entries, mine = true}:{entries:PersonalEntry[]; mine?:boolean}) {
@@ -17,7 +18,7 @@ export default function PersonalEntries({entries, mine = true}:{entries:Personal
     return <article key={"submission-"+item.id} className="community-record">
       <p className="community-record-kind">Tool submission · {statuses[item.status]}</p>
       <h2>{item.name} · {item.label}</h2><span className="community-tag">{toolTypeLabel(item.type)}</span>
-      <p>{item.changeSummary || item.description}</p><p>Submitted {item.createdAt.slice(0,10)}</p>
+      <p>{item.changeSummary || item.description}</p><p>Submitted {formatDay(item.createdAt)}</p>
       <div className="community-actions">
         {item.status==="published" && item.pipelineId && <Link className="community-link" href={`/community/catalog/${item.pipelineId}`}>View tool</Link>}
         {mine && <Link className="community-link" href="/community/registry/submissions">Review status</Link>}

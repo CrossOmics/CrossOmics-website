@@ -9,6 +9,7 @@ import { communityRequest } from "../../client";
 import RegistryMetadataFields, { readRegistryMetadata, changedRegistryMetadata } from "../RegistryMetadataFields";
 import RegistryCredits from "../../RegistryCredits";
 import UpdateVerificationFields from "./UpdateVerificationFields";
+import { publicLogin } from "@/lib/community/names";
 
 const domains = ["transcriptomics", "epigenomics", "genomics", "proteomics", "metagenomics", "multi-omics", "imaging"];
 export default function RegistryFormV2({ items, submitter, initialId, unavailableMessage, updateAuthorsAvailable, initialType }: {
@@ -156,7 +157,7 @@ export default function RegistryFormV2({ items, submitter, initialId, unavailabl
           value={origin ? citation : updateCitation} maxLength={4000} rows={3}
           placeholder={origin ? "Paper or software citation, DOI, URL, or BibTeX" : "Citation for this update, if one exists; otherwise leave blank"}
           onChange={(event) => origin ? setCitation(event.target.value) : setUpdateCitation(event.target.value)} /></label>
-        <p>Submitting as @{submitter.login}. Authors and maintainers are recorded separately.</p>
+        <p>{publicLogin(submitter.login) && <>Submitting as @{submitter.login}. </>}Authors and maintainers are recorded separately.</p>
         <p>Community maintainers must be registered members and are assigned through tool management after review. Submitting work does not grant maintenance access.</p>
       </fieldset>
       <div className="community-form-footer">

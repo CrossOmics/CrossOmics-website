@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import AccountFrame from "../account/AccountFrame";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -5,6 +6,8 @@ import { communitySession, adminTools } from "@/lib/community/service";
 import { communitySignInPath } from "@/lib/community/return-path";
 import { toolMaintainers } from "@/lib/community/tool-maintenance";
 import RegistryCredits from "../RegistryCredits";
+
+export const metadata: Metadata = { title: "Administration", robots: { index: false } };
 
 export default async function Administration({searchParams}: {searchParams:Promise<{q?:string;page?:string}>}) {
   const [session,query] = await Promise.all([communitySession(),searchParams]);

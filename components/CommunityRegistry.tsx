@@ -2,6 +2,7 @@ import Link from "next/link";
 import RegistryIllustration from "./RegistryIllustration";
 import { normalizeToolType, isToolKind } from "@/lib/community/tool-types";
 import { communityCatalog, communitySession, registryV2Catalog } from "@/lib/community/service";
+import { formatDay } from "@/lib/community/dates";
 
 export default async function CommunityRegistry({ searchParams: query }: { searchParams: Promise<{ q?: string; kind?: string; type?: string }> }) {
   const searchParams = await query;
@@ -43,7 +44,7 @@ export default async function CommunityRegistry({ searchParams: query }: { searc
           <>
             <div className="community-results-meta">
               <strong>{results.length} {results.length === 1 ? "entry" : "entries"}</strong>
-              <span>Registry updated <time dateTime={catalog.generatedAt}>{catalog.generatedAt.slice(0, 10)}</time></span>
+              <span>Registry updated <time dateTime={catalog.generatedAt}>{formatDay(catalog.generatedAt)}</time></span>
             </div>
             {results.length === 0 ? <p className="community-notice">{q ? "No tools match these filters." : <>No tools registered yet. <Link href="/community/registry/submit">Register the first tool</Link>.</>}</p> : (
               <ul className="community-catalog">

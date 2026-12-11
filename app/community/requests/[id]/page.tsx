@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { communitySignInPath } from "@/lib/community/return-path";
@@ -5,6 +6,10 @@ import { httpsUrl } from "@/lib/community/https-url";
 import { communityBounty, communitySession } from "@/lib/community/service";
 import { BountyReplyForm, BountyStatusForm } from "../BountyForms";
 import { BountyPager, BountyTags } from "../BountyMeta";
+import { memberLabel } from "@/lib/community/names";
+import { formatDay } from "@/lib/community/dates";
+
+export const metadata: Metadata = { title: "Development request" };
 
 export default async function BountyPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -23,7 +28,7 @@ export default async function BountyPage({ params, searchParams }: {
       <header className="community-heading">
         <BountyTags item={item} />
         <h1 className="community-bounty-title">{item.title}</h1>
-        <p className="community-record-meta">Posted by @{item.author} on <time dateTime={item.createdAt}>{item.createdAt.slice(0, 10)}</time></p>
+        <p className="community-record-meta">Posted by {memberLabel(null, item.author)} on <time dateTime={item.createdAt}>{formatDay(item.createdAt)}</time></p>
       </header>
       <div className="community-bounty-body">
         <section aria-labelledby="bounty-details">
@@ -47,7 +52,7 @@ export default async function BountyPage({ params, searchParams }: {
           <ul className="community-record-list">
             {replies.map((reply) => (
               <li key={reply.id} className="community-record">
-                <p className="community-record-meta"><strong>@{reply.author}</strong> · <time dateTime={reply.createdAt}>{reply.createdAt.slice(0, 10)}</time></p>
+                <p className="community-record-meta"><strong>{memberLabel(null, reply.author)}</strong> · <time dateTime={reply.createdAt}>{formatDay(reply.createdAt)}</time></p>
                 <p className="community-record-copy">{reply.message}</p>
               </li>
             ))}

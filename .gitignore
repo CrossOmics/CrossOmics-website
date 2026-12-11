@@ -15,3 +15,4 @@ CrossOmics-diagonal/
 
 # claude worktrees
 .claude/worktrees/
+*.tsbuildinfo

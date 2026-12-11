@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { communityContributions, communitySession, personalContributions } from "@/lib/community/service";
 import ContributionList, { ContributionPager } from "../ContributionList";
 import { redirect } from "next/navigation";
@@ -5,6 +6,8 @@ import { communitySignInPath } from "@/lib/community/return-path";
 import AccountFrame from "../account/AccountFrame";
 import Link from "next/link";
 import ContributorSections, { profileSections, type ProfilePages } from "../ContributorSections";
+
+export const metadata: Metadata = { title: "My contributions", robots: { index: false } };
 
 export default async function MyHistory({ searchParams }: { searchParams: Promise<{
   login?: string; page?: string; section?: string; maintainedPage?: string; originalPage?: string; updatePage?: string;

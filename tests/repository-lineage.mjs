@@ -204,7 +204,7 @@ test("repository cards retain both benchmark and distinct review evidence",async
  assert.deepEqual(links,[report,pr]);
 });
 
-test("mouse wheel zooms around the pointer, clamps scale, and leaves page scrolling outside the canvas",async()=>{
+test("plain scrolling passes over the canvas while Ctrl/⌘ + wheel zooms around the pointer and clamps scale",async()=>{
  const ToolLineage=LineageFixture;
  await act(()=>root.render(createElement(ToolLineage,{key:"wheel",item,v2:true})));
  await act(()=>document.querySelector('header button[aria-controls="lineage"]').click());
@@ -212,24 +212,26 @@ test("mouse wheel zooms around the pointer, clamps scale, and leaves page scroll
  canvas.getBoundingClientRect=()=>({left:10,top:20,width:600,height:390});
  const transform=()=>{const m=canvas.firstElementChild.style.transform.match(/translate\(([-\d.e]+)px, ([-\d.e]+)px\) scale\(([-\d.e]+)\)/);return {x:Number(m[1]),y:Number(m[2]),scale:Number(m[3])};};
  const before=transform();
- const wheel=new window.WheelEvent("wheel",{deltaY:-120,clientX:130,clientY:100,bubbles:true,cancelable:true});
+ const plain=new window.WheelEvent("wheel",{deltaY:120,clientX:130,clientY:100,bubbles:true,cancelable:true});
+ await act(()=>canvas.dispatchEvent(plain));assert.equal(plain.defaultPrevented,false);assert.deepEqual(transform(),before);
+ const wheel=new window.WheelEvent("wheel",{deltaY:-120,clientX:130,clientY:100,ctrlKey:true,bubbles:true,cancelable:true});
  await act(()=>canvas.dispatchEvent(wheel));
  const after=transform();assert.ok(after.scale>before.scale);assert.equal(wheel.defaultPrevented,true);
  assert.ok(Math.abs((120-before.x)/before.scale-(120-after.x)/after.scale)<1e-9);
  assert.ok(Math.abs((80-before.y)/before.scale-(80-after.y)/after.scale)<1e-9);
- await act(()=>{for(let i=0;i<30;i++)canvas.dispatchEvent(new window.WheelEvent("wheel",{deltaY:-120,bubbles:true,cancelable:true}));});
+ await act(()=>{for(let i=0;i<30;i++)canvas.dispatchEvent(new window.WheelEvent("wheel",{deltaY:-120,ctrlKey:true,bubbles:true,cancelable:true}));});
  assert.equal(transform().scale,2);
- await act(()=>{for(let i=0;i<40;i++)canvas.dispatchEvent(new window.WheelEvent("wheel",{deltaY:120,deltaMode:1,bubbles:true,cancelable:true}));});
+ await act(()=>{for(let i=0;i<40;i++)canvas.dispatchEvent(new window.WheelEvent("wheel",{deltaY:120,deltaMode:1,metaKey:true,bubbles:true,cancelable:true}));});
  assert.equal(transform().scale,.1);
  const reset=[...document.querySelectorAll('#lineage button')].find(button=>button.textContent==="Reset");
  await act(()=>reset.click());
  Object.defineProperty(canvas,"clientHeight",{value:390,configurable:true});
- await act(()=>canvas.dispatchEvent(new window.WheelEvent("wheel",{deltaY:-1,deltaMode:2,bubbles:true,cancelable:true})));
+ await act(()=>canvas.dispatchEvent(new window.WheelEvent("wheel",{deltaY:-1,deltaMode:2,ctrlKey:true,bubbles:true,cancelable:true})));
  assert.ok(transform().scale>1 && transform().scale<=2);
  const outside=new window.WheelEvent("wheel",{deltaY:120,bubbles:true,cancelable:true});
  await act(()=>document.body.dispatchEvent(outside));assert.equal(outside.defaultPrevented,false);assert.ok(transform().scale>1);
  await act(()=>document.querySelector('header button[aria-controls="lineage"]').click());
- const closed=new window.WheelEvent("wheel",{deltaY:120,cancelable:true});canvas.dispatchEvent(closed);assert.equal(closed.defaultPrevented,false);
+ const closed=new window.WheelEvent("wheel",{deltaY:120,ctrlKey:true,cancelable:true});canvas.dispatchEvent(closed);assert.equal(closed.defaultPrevented,false);
 });
 
 test("withdrawn publications retain an explicit publication label rather than an observation label",async()=>{

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { requireAccount } from "@/lib/community/account";
 import { signInLabels } from "@/lib/community/types";
 import AppAccess from "../../mine/AppAccess";
 import { AccountUnavailable } from "../AccountFrame";
+
+export const metadata: Metadata = { title: "Sign-in and access", robots: { index: false } };
 
 export default async function SignInAccess() {
   const {session,provider} = await requireAccount("/community/account/security");

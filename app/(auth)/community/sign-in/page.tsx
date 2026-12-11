@@ -7,7 +7,7 @@ import SignIn from "@/app/community/SignIn";
 import "./sign-in.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Sign in | CrossOmics Community" };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
 export default async function CommunitySignInPage({ searchParams }: { searchParams: Promise<{ returnTo?: string; login?: string }> }) {
   const [params, session] = await Promise.all([searchParams, communitySession()]);

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { governanceEvent, registryV2Item, toolGovernance } from "@/lib/community/service";
 import { governanceActionLabel, type GovernanceTarget } from "@/lib/community/governance";
@@ -6,6 +7,8 @@ import { httpsUrl } from "@/lib/community/https-url";
 import EvidenceVerifier from "../../EvidenceVerifier";
 import GovernanceLifecycle from "../../GovernanceLifecycle";
 import styles from "../../governance.module.css";
+
+export const metadata: Metadata = { title: "Governance event" };
 
 const referenceLabels: Record<string, string> = { policy: "policy", authority: "authority", proposal: "proposal", vote: "approval", acceptance: "acceptance", supersedes: "supersedes" };
 

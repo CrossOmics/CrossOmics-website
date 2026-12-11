@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {requireAccount} from "@/lib/community/account";
 import {roleRequests} from "@/lib/community/service";
 import {roleName,roleRequestStatus} from "@/lib/community/role-requests";
 import {AccountUnavailable} from "../AccountFrame";
 import styles from "./role-requests.module.css";
+
+export const metadata: Metadata = { title: "Role requests", robots: { index: false } };
 const path="/community/account/role-requests";
 export default async function RoleRequests({searchParams}:{searchParams:Promise<{scope?:string;page?:string}>}){
  const query=await searchParams,scope=query.scope==="review"?"review":"mine",page=Number(query.page||1);
