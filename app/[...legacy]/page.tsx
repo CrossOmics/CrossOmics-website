@@ -1,11 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { isLegacyGardenerPath, legacyGardenerUrl } from "@/lib/site-links.mjs";
 import "../community/community.css";
+import { notFound as notFoundMetadata } from "@/lib/community/page-metadata";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata({ params }: { params: Promise<{ legacy: string[] }> }): Promise<Metadata> {
+  return params.then(({ legacy }) => isLegacyGardenerPath(legacy) ? { title: "Gardener" } : notFoundMetadata);
+}
 
 export default async function LegacyGardenerPage({ params, searchParams }: {
   params: Promise<{ legacy: string[] }>;

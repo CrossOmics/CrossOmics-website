@@ -313,6 +313,38 @@ test("generated sign-in logins never appear as public handles", async () => {
   assert.equal(memberLabel("  Justin Xiao ", "member-0577fb3a1e08de94"), "Justin Xiao");
 });
 
+test("pages that can 404 title the missing case instead of a generic or placeholder title", async () => {
+  process.env.COMMUNITY_SERVICE_URL = "https://service.test";
+  require.cache[require.resolve("next/headers")] = { exports: { cookies: async () => ({ get: () => undefined }) } };
+  const routes = {
+    "/api/community/v1/session": { contributor: null, registryV2Enabled: true },
+    "/api/community/v2/catalog/cp_star": { item: { id: "cp_star", kind: "tool", name: "STAR", description: "Splice-aware aligner", versions: [] } },
+    "/api/community/v2/catalog/missing": [404, { message: "Not found" }],
+    ["/api/community/v2/contributors/contributor_" + "a".repeat(64)]: { contributor: { name: "Sizchode" }, sections: {} },
+    ["/api/community/v2/contributors/contributor_" + "b".repeat(64)]: [404, { message: "Not found" }],
+    "/api/community/v1/bounties/r1": { item: { title: "Faster STAR index" }, replies: [], page: 1, hasMore: false },
+    "/api/community/v1/bounties/r2": [404, { message: "Not found" }]
+  };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const route = routes[new URL(url).pathname] ?? [503, { message: "down" }];
+    const [status, body] = Array.isArray(route) ? route : [200, route];
+    return Response.json(body, { status });
+  };
+  try {
+    const { toolMetadata, contributorMetadata, requestMetadata } = require("../lib/community/page-metadata.ts");
+    assert.equal((await toolMetadata("cp_star")).title, "STAR");
+    assert.equal((await toolMetadata("cp_star", { title: "Governance", path: "/governance" })).title, "STAR governance");
+    assert.equal((await toolMetadata("missing")).title, "Page not found");
+    assert.equal((await contributorMetadata("contributor_" + "a".repeat(64))).title, "Sizchode");
+    assert.equal((await contributorMetadata("contributor_" + "b".repeat(64))).title, "Page not found");
+    assert.equal((await contributorMetadata("not-a-slug")).title, "Page not found");
+    assert.equal((await requestMetadata("r1")).title, "Faster STAR index");
+    assert.equal((await requestMetadata("r2")).title, "Page not found");
+    assert.equal((await requestMetadata("r3")).title, "Development request");
+  } finally { globalThis.fetch = realFetch; }
+});
+
 test("contribution records hide generated logins and fold long write-ups", async () => {
   const { createElement } = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
