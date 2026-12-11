@@ -123,7 +123,7 @@ export async function communityBounties(filters: { q?: string; status?: string; 
   }
 }
 
-export async function communityBounty(id: string, page: string | undefined) {
+export const communityBounty = cache(async function communityBounty(id: string, page: string | undefined) {
   const query = new URLSearchParams(typeof page === "string" ? { page } : {});
   try {
     const data = await communityData<{ item: Bounty; replies: BountyReply[]; page: number; hasMore: boolean }>(
@@ -133,7 +133,7 @@ export async function communityBounty(id: string, page: string | undefined) {
   } catch (error) {
     return { data: null, missing: error instanceof ServiceError && error.status === 404 };
   }
-}
+});
 
 export async function registryV2Catalog(filters: { q?: string; type?: string } = {}) {
   const params = new URLSearchParams();
@@ -226,15 +226,19 @@ export async function publicContributors(filters: { q?: string; page?: string })
     return await communityData<{ items: PublicContributor[]; page: number; hasMore: boolean }>(`contributors?${query}`, false, "v2");
   } catch { return null; }
 }
-export async function publicContributor(slug: string, pages: { maintainedPage?: string; originalPage?: string; updatePage?: string }) {
-  if (!/^contributor_[a-f0-9]{64}$/.test(slug)) return { data: null, status: 404 };
+export function publicContributor(slug: string, pages: { maintainedPage?: string; originalPage?: string; updatePage?: string }) {
+  if (!/^contributor_[a-f0-9]{64}$/.test(slug)) return Promise.resolve({ data: null, status: 404 });
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(pages)) if (typeof value === "string" && /^\d{1,4}$/.test(value)) query.set(key, value);
+  return contributorPage(slug, String(query));
+}
+// Keyed by plain strings so a profile and its metadata share one request.
+const contributorPage = cache(async function contributorPage(slug: string, query: string) {
   try {
     const data = await communityData<{ contributor: PublicContributor; sections: Record<import("./tool-maintenance").PersonalSection, import("./tool-maintenance").PersonalContributions> }>(`contributors/${slug}?${query}`, false, "v2");
     return { data, status: 200 };
   } catch (error) { return { data: null, status: error instanceof ServiceError ? error.status : 503 }; }
-}
+});
 export async function adminTools(filters: { q?: string; page?: string }) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) if (typeof value === "string") query.set(key, value);

@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { publicContributor } from "@/lib/community/service";
 import ContributorSections from "../../ContributorSections";
 import { publicLogin } from "@/lib/community/names";
+import { contributorMetadata } from "@/lib/community/page-metadata";
+
+export function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  return params.then(({ slug }) => contributorMetadata(slug));
+}
 
 export default async function ContributorProfile({params,searchParams}: {
   params:Promise<{slug:string}>; searchParams:Promise<{maintainedPage?:string;originalPage?:string;updatePage?:string}>;

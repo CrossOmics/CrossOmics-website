@@ -116,7 +116,7 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
         <button type="button" className="community-secondary" onClick={fit}>Fit to view</button>
         <button type="button" className="community-secondary" onClick={() => updateView(zoomLineage(viewRef.current,1,center()))}>Reset</button>
       </div>
-      <div className={styles.viewport} ref={viewport} style={{ "--lineage-height": `${Math.max(240, Math.min(390, layout.height + 64))}px` } as CSSProperties} tabIndex={0} role="group" aria-label={implementationLevel ? "Implementation lineage canvas" : "Version lineage canvas"}
+      <div className={styles.viewport} ref={viewport} style={{ "--lineage-height": `${Math.max(200, Math.min(390, layout.height + 64))}px`, "--lineage-aspect": layout.height / Math.max(1, layout.width) } as CSSProperties} tabIndex={0} role="group" aria-label={implementationLevel ? "Implementation lineage canvas" : "Version lineage canvas"}
         aria-describedby={`${graphId}-help`} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
         onPointerUp={endPointer} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
         onClickCapture={event => { if (suppressClick.current && event.detail !== 0) { event.preventDefault(); event.stopPropagation(); } }}

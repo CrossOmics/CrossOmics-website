@@ -8,8 +8,11 @@ import { BountyReplyForm, BountyStatusForm } from "../BountyForms";
 import { BountyPager, BountyTags } from "../BountyMeta";
 import { memberLabel } from "@/lib/community/names";
 import { formatDay } from "@/lib/community/dates";
+import { requestMetadata } from "@/lib/community/page-metadata";
 
-export const metadata: Metadata = { title: "Development request" };
+export function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  return params.then(({ id }) => requestMetadata(id));
+}
 
 export default async function BountyPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
