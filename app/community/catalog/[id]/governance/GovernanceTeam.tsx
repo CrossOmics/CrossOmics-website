@@ -3,19 +3,17 @@ import type { ReactNode } from "react";
 import type { GovernanceProposal, GovernanceResponse, GovernanceTarget } from "@/lib/community/governance";
 import { proposalActions } from "@/lib/community/governance";
 import { httpsUrl } from "@/lib/community/https-url";
+import { proposalLifecycle, proposalStatus, proposalTitle } from "@/lib/community/governance-lifecycle";
+import GovernanceLifecycle from "./GovernanceLifecycle";
 import GovernanceForms, { ProposalCommands } from "./GovernanceForms";
 import GovernanceDisclosure from "./GovernanceDisclosure";
 import type { ReviewedRequestCandidate } from "@/lib/community/role-requests";
+import StatusPill from "../../../StatusPill";
 import styles from "./governance.module.css";
 
-function readableDate(value: string) {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Date unavailable";
-}
 function statusOf(proposal: GovernanceProposal) {
   return ["voting", "awaiting_acceptance"].includes(proposal.status) && Date.parse(proposal.expiresAt) <= Date.now() ? "expired" : proposal.status;
 }
-const statusLabels = { voting: "Awaiting votes", awaiting_acceptance: "Awaiting acceptance", effective: "Completed", superseded: "Superseded", expired: "Expired", rejected: "Rejected" };
 
 function Target({ target }: { target: GovernanceTarget }) {
   const url = httpsUrl(target.repository);
@@ -35,20 +33,18 @@ function Target({ target }: { target: GovernanceTarget }) {
 }
 
 function Proposal({ proposal, data, path }: { proposal: GovernanceProposal; data: GovernanceResponse; path: string }) {
-  const status = statusOf(proposal);
-  const titles = { invite: "Maintainer invitation", transfer: "Maintainer handoff", remove: "Remove a maintainer", add: "Add a maintainer" };
+  const names = (actorId: string | null | undefined) => data.state.members.find(member => member.actorId === actorId)?.name ?? null;
+  const status = proposalStatus(proposal), title = proposalTitle(proposal, names);
   return <li id={`proposal-${proposal.id}`}>
-    <div className={styles.panelHeading}><h3>{titles[proposal.kind]}{proposal.candidate ? `: ${proposal.candidate.name}` : ""}</h3>
-      <span className={`${styles.status} ${["voting", "awaiting_acceptance"].includes(status) ? styles.statusPending : ""}`}>{status === "voting" && proposal.approvalRule === "head" ? "Awaiting head approval" : statusLabels[status]}</span></div>
-    <p className={styles.proposalReason}>{proposal.reason}</p>
-    <dl className={styles.proposalMeta}><div><dt>Proposed by</dt><dd>{proposal.proposer.name}</dd></div><div><dt>Expires</dt><dd><time dateTime={proposal.expiresAt}>{readableDate(proposal.expiresAt)}</time></dd></div></dl>
+    <div className={styles.panelHeading}><h3>{title}</h3><StatusPill label={status.label} tone={status.tone} /></div>
+    {proposal.reason && <p className={styles.proposalReason}>{proposal.reason}</p>}
+    <div className={styles.proposalProgress}><GovernanceLifecycle steps={proposalLifecycle(proposal)} label={`${title} progress`} compact /></div>
     <div className={styles.proposalActions}>
       <ProposalCommands data={data} proposalId={proposal.id} />
       <details className={styles.recordDetails}><summary>Proposal details</summary>
-        <p>{proposal.votes.length} of {proposal.required} approvals{proposal.approvalRule === "head" ? ", head maintainer approval required" : ""}.</p>
         <Link className="community-link" href={`${path}/events/${proposal.createdEventId}`}>View proposal record</Link>
         <p>Member snapshot v{proposal.membershipVersion}: {proposal.memberIds.join(", ") || "No members"}</p>
-        {proposal.votes.length > 0 && <ul>{proposal.votes.map(vote => <li key={vote.actorId}><Link className="community-link" href={`${path}/events/${vote.eventId}`}>Approval by {vote.actorId}</Link></li>)}</ul>}
+        {proposal.votes.length > 0 && <ul>{proposal.votes.map(vote => <li key={vote.actorId}><Link className="community-link" href={`${path}/events/${vote.eventId}`}>Approval by {names(vote.actorId) ?? vote.actorId}</Link></li>)}</ul>}
       </details>
     </div>
   </li>;
