@@ -30,6 +30,13 @@ function render(props) {
   return createElement(AppRouterContext.Provider, { value: { refresh() {} } }, createElement(Repositories, props));
 }
 const root = createRoot(document.getElementById("root"));
+const ToolLineageContent = require("../app/community/catalog/[id]/ToolLineage.tsx").default;
+const { ToolLineageProvider, ToolLineageToggle } = require("../app/community/catalog/[id]/ToolLineageDisclosure.tsx");
+function LineageFixture(props) {
+  return createElement(ToolLineageProvider, null,
+    createElement("header", null, createElement(ToolLineageToggle)),
+    createElement(ToolLineageContent, props));
+}
 const upstream = "https://github.com/example/tool";
 const fork = "https://github.com/example/faster";
 function version(id, repo, date, parent = null, extra = {}) {
@@ -45,7 +52,7 @@ const item = { id: "cp_fixture", name: "Tool", kind: "tool", description: "Fixtu
 after(async () => { await act(() => root.unmount()); Module._resolveFilename = resolveFilename; dom.window.close(); });
 
 test("tool lineage spans repositories while cards link to repository contributions", async () => {
-  const ToolLineage = require("../app/community/catalog/[id]/ToolLineage.tsx").default;
+  const ToolLineage = LineageFixture;
   await act(() => root.render(createElement(AppRouterContext.Provider, { value: { refresh() {} } },
     createElement("div", null, createElement(ToolLineage, { item, v2: true, canManage: true }), createElement(Repositories, { item, v2: true, canManage: true })))));
   const cards = [...document.querySelectorAll(".community-repository")];
@@ -59,17 +66,35 @@ test("tool lineage spans repositories while cards link to repository contributio
     assert.equal(url.searchParams.get("catalogId"), item.id);
   }
   assert.doesNotMatch(document.body.textContent, /a{40}/);
-  const toggle = document.querySelector('#lineage [aria-expanded="false"]');
+  assert.equal(document.querySelector('#lineage').hidden, true);
+  const toggle = document.querySelector('header button[aria-controls="lineage"]');
+  assert.equal(toggle.textContent, "View lineage");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(document.querySelector('#lineage').textContent, "");
   await act(() => toggle.click());
+  assert.equal(document.querySelector('#lineage').hidden, false);
+  assert.equal(toggle.textContent, "Hide lineage");
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
   const nodes = [...document.querySelectorAll("button[aria-pressed]")];
   assert.equal(nodes.length, 2);
   assert.match(nodes.find(node => node.textContent.includes("fork-root")).getAttribute("aria-label"), /based on Tool/);
+  const detailLink = [...document.querySelectorAll('#lineage [data-version-id] a')].find(link => link.textContent === "View details");
+  assert.ok(detailLink);
+  const target = document.getElementById(decodeURIComponent(new URL(detailLink.href).hash.slice(1)));
+  assert.equal(target?.dataset.repository, fork);
+  await act(() => nodes.find(node => node.getAttribute("aria-label").startsWith("Tool,")).click());
+  const originalLink = [...document.querySelectorAll('#lineage [data-version-id] a')].find(link => link.textContent === "View details");
+  assert.equal(document.getElementById(decodeURIComponent(new URL(originalLink.href).hash.slice(1)))?.dataset.repository, upstream);
+  await act(() => nodes.find(node => node.textContent.includes("fork-root")).click());
   const history=document.querySelector("#lineage .community-lineage-history");
+  assert.equal(history.querySelectorAll("[data-version-id]").length, 0);
   await act(() => { history.open=true; history.dispatchEvent(new window.Event("toggle")); });
-  const historyToggle=[...history.querySelectorAll("button")].find(button=>button.textContent==="View lineage");
-  await act(() => historyToggle.click());
+  assert.ok(history.querySelector('[aria-label="Version lineage canvas"]'));
+  assert.equal(history.querySelectorAll("h2").length, 0);
+  assert.equal(history.querySelectorAll("[data-version-id]").length, 1);
   await act(() => [...history.querySelectorAll("button[aria-pressed]")].find(node=>node.getAttribute("aria-label").startsWith("v1,")).click());
   assert.equal(history.querySelector("[data-version-id]").dataset.versionId, "v1");
+  assert.equal(history.querySelectorAll("[data-version-id]").length, 1);
   assert.match(document.querySelector("[data-version-id]").textContent, /Withdraw this version/);
 });
 
@@ -83,8 +108,39 @@ test("repository search reports an empty result and update sorting retains picks
   assert.match(document.body.textContent, /No repositories match/);
 });
 
+test("lineage details reveal the matching repository through filters and repeated anchor clicks", async () => {
+  const tool = { ...item, repositories: [...item.repositories, { url: fork, primary: false }],
+    versions: item.versions.map(entry => entry.id === "fork-root" ? { ...entry, repo: "http://github.com/Example/Faster.git/" } : entry) };
+  await act(() => root.render(createElement(AppRouterContext.Provider, { value: { refresh() {} } },
+    createElement("div", { key: "repository-jump" }, createElement(LineageFixture, { item: tool }), createElement(Repositories, { item: tool })))));
+  await act(() => document.querySelector('header button[aria-controls="lineage"]').click());
+  const link = [...document.querySelectorAll('#lineage [data-version-id] a')].find(anchor => anchor.textContent === "View details");
+  const id = decodeURIComponent(new URL(link.href).hash.slice(1));
+  const search = document.querySelector('input[type="search"]');
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+  const scrolls = [];
+  const originalScroll = window.HTMLElement.prototype.scrollIntoView;
+  window.HTMLElement.prototype.scrollIntoView = function () { scrolls.push(this.id); };
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await act(() => { setter.call(search, "no matching repository"); search.dispatchEvent(new window.Event("input", { bubbles: true })); });
+      assert.equal(document.querySelectorAll(".community-repository").length, 0);
+      await act(async () => { link.click(); await new Promise(resolve => setTimeout(resolve, 20)); });
+      const target = document.getElementById(id);
+      assert.equal(search.value, "");
+      assert.equal(target?.dataset.repository, fork);
+      assert.equal(document.activeElement, target);
+      assert.equal(scrolls.at(-1), id);
+    }
+  } finally {
+    if (originalScroll) window.HTMLElement.prototype.scrollIntoView = originalScroll;
+    else delete window.HTMLElement.prototype.scrollIntoView;
+    window.history.replaceState(null, "", "/");
+  }
+});
+
 test("invalid tool ancestry stays diagnosed without fabricated cross-repository edges", async () => {
-  const ToolLineage = require("../app/community/catalog/[id]/ToolLineage.tsx").default;
+  const ToolLineage = LineageFixture;
   const invalid = { ...item, versions: [version("orphan", upstream, "2024-01-01", "absent", {type:"update"})] };
   await act(() => root.render(createElement(ToolLineage, {key:"invalid", item:invalid, v2:true})));
   await act(() => document.querySelector('[aria-expanded="false"]').click());
@@ -101,13 +157,16 @@ test("curated snapshots do not invent benchmark results or expose registry mutat
 
 
 test("top lineage link opens the diagram on first and repeated clicks and direct hash navigation",async()=>{
-  const ToolLineage=require("../app/community/catalog/[id]/ToolLineage.tsx").default;
+  const ToolLineage=LineageFixture;
   await act(()=>root.render(createElement("div",{key:"top-link"},createElement("a",{href:"#lineage"},"Top lineage"),createElement(ToolLineage,{item,v2:true}))));
   const link=document.querySelector('a[href="#lineage"]');
+  assert.equal(document.querySelector('#lineage').hidden, true);
   await act(async()=>{link.click(); await new Promise(resolve=>setTimeout(resolve,20));});
   assert.ok(document.querySelector('#lineage [aria-label="Implementation lineage canvas"]'));
-  await act(()=>document.querySelector('#lineage button[aria-expanded="true"]').click());
+  await act(()=>document.querySelector('header button[aria-controls="lineage"]').click());
   assert.ok(!document.querySelector('#lineage [aria-label="Implementation lineage canvas"]'));
+  assert.equal(document.querySelector('#lineage').hidden, true);
+  assert.equal(document.querySelector('#lineage').textContent, "");
   await act(async()=>{link.click(); await new Promise(resolve=>setTimeout(resolve,20));});
   assert.ok(document.querySelector('#lineage [aria-label="Implementation lineage canvas"]'));
   window.history.replaceState(null,"","#lineage");
@@ -126,9 +185,9 @@ test("repository cards retain both benchmark and distinct review evidence",async
 });
 
 test("mouse wheel zooms around the pointer, clamps scale, and leaves page scrolling outside the canvas",async()=>{
- const ToolLineage=require("../app/community/catalog/[id]/ToolLineage.tsx").default;
+ const ToolLineage=LineageFixture;
  await act(()=>root.render(createElement(ToolLineage,{key:"wheel",item,v2:true})));
- await act(()=>document.querySelector('#lineage button[aria-expanded="false"]').click());
+ await act(()=>document.querySelector('header button[aria-controls="lineage"]').click());
  const canvas=document.querySelector('[aria-label="Implementation lineage canvas"]');
  canvas.getBoundingClientRect=()=>({left:10,top:20,width:600,height:390});
  const transform=()=>{const m=canvas.firstElementChild.style.transform.match(/translate\(([-\d.e]+)px, ([-\d.e]+)px\) scale\(([-\d.e]+)\)/);return {x:Number(m[1]),y:Number(m[2]),scale:Number(m[3])};};
@@ -149,7 +208,7 @@ test("mouse wheel zooms around the pointer, clamps scale, and leaves page scroll
  assert.ok(transform().scale>1 && transform().scale<=2);
  const outside=new window.WheelEvent("wheel",{deltaY:120,bubbles:true,cancelable:true});
  await act(()=>document.body.dispatchEvent(outside));assert.equal(outside.defaultPrevented,false);assert.ok(transform().scale>1);
- await act(()=>document.querySelector('#lineage button[aria-expanded="true"]').click());
+ await act(()=>document.querySelector('header button[aria-controls="lineage"]').click());
  const closed=new window.WheelEvent("wheel",{deltaY:120,cancelable:true});canvas.dispatchEvent(closed);assert.equal(closed.defaultPrevented,false);
 });
 
@@ -158,4 +217,38 @@ test("withdrawn publications retain an explicit publication label rather than an
  await act(()=>root.render(render({key:"withdrawn-label",item:tool,v2:true})));
  assert.match(document.querySelector('.community-update-details summary').textContent,/Withdrawn version/);
  assert.doesNotMatch(document.querySelector('.community-update-details summary').textContent,/observation/);
+});
+
+test("tool overview keeps long author lists compact and expands credits without mixing maintainers", async () => {
+  const ToolOverview = require("../app/community/catalog/[id]/ToolOverview.tsx").default;
+  const authors = Array.from({ length: 9 }, (_, index) => ({ name: `Author ${index + 1}`, ...(index === 8 ? { orcid: "0000-0001-2345-6789" } : {}) }));
+  await act(() => root.render(createElement(ToolOverview, { name: "STAR", description: "RNA-seq alignment", domain: "transcriptomics", status: "active", citations: 0,
+    originalAuthors: authors, maintainers: [], modalities: ["RNA-seq"], actions: createElement("button", { type: "button" }, "View lineage") })));
+  const overview = document.querySelector('[aria-label="Tool overview"]');
+  const dossier = overview.querySelector('aside[aria-label="Tool facts"]');
+  assert.ok(dossier);
+  assert.equal(overview.querySelector("h1").textContent, "STAR");
+  assert.match(dossier.textContent, /Domaintranscriptomics/);
+  assert.match(dossier.textContent, /No maintainers assigned/);
+  assert.doesNotMatch(dossier.textContent, /Original authors|Author 1/);
+  assert.equal(overview.querySelector('aside button'), null);
+  const authorSection = [...overview.querySelectorAll("dl > div")].find(section => section.querySelector("dt")?.textContent === "Original authors");
+  assert.equal(authorSection.querySelectorAll("li").length, 2);
+  const toggle = authorSection.querySelector("button");
+  assert.equal(toggle.textContent, "Show all 9 authors");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.match(overview.textContent, /Recent citations0/);
+  assert.match(overview.textContent, /No maintainers assigned/);
+  await act(() => toggle.click());
+  assert.equal(authorSection.querySelectorAll("li").length, 9);
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.ok(authorSection.querySelector('a[href="https://orcid.org/0000-0001-2345-6789"]'));
+  await act(() => toggle.click());
+  assert.equal(authorSection.querySelectorAll("li").length, 2);
+  await act(() => root.render(createElement(ToolOverview, { name: "Example", description: "Example tool", domain: "genomics", status: "archived", citations: null,
+    originalAuthors: [], maintainers: [{ name: "Tool maintainer" }], modalities: [] })));
+  assert.match(document.body.textContent, /Not available/);
+  assert.match(document.body.textContent, /Tool maintainer/);
+  assert.doesNotMatch(document.body.textContent, /Original authors|Modalities|Author 1/);
+  assert.equal(document.querySelectorAll("button").length, 0);
 });

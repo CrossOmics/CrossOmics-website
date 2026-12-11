@@ -52,7 +52,7 @@ export default async function CommunityRegistry({ searchParams: query }: { searc
                     <Link href={`/community/catalog/${item.id}`} className="community-catalog-card">
                       <div className="community-card-top">
                         <h3>{item.name}</h3>
-                        <span aria-hidden>↗</span>
+                        <span className="community-card-details">Details</span>
                       </div>
                       <p>{item.description}</p>
                       {item.algorithms.length > 0 && <small>{item.algorithms.slice(0, 3).join(" · ")}</small>}

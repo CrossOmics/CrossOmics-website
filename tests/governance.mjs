@@ -51,3 +51,17 @@ test('canonicalization rejects values that cannot be public canonical JSON',()=>
  const withGetter={get secret(){throw new Error('Getter executed');}};
  assert.throws(()=>api.canonicalGovernance(withGetter),/data propert/i);
 });
+
+test('head approval controls exclude ordinary members even when they can manage the tool',()=>{
+ const proposal={status:'voting',candidate:{id:'candidate'},memberIds:['head','member'],approvalRule:'head',approverIds:['head'],votes:[],membershipVersion:2,expiresAt:'2099-01-01T00:00:00Z'};
+ assert.equal(api.proposalActions(proposal,{actorId:'member',canManage:true,isAdmin:false},2).canVote,false);
+ assert.equal(api.proposalActions(proposal,{actorId:'head',canManage:true,isAdmin:false},2).canVote,true);
+});
+
+test('head approval notifications validate and link directly to the tool proposal',()=>{
+ const notifications=require('../lib/community/notifications.ts');
+ const item={id:'00000000-0000-4000-8000-000000000004',kind:'head_approval',toolId:'cp_star',toolName:'STAR',senderName:'Maintainer',reason:'Approve this addition',createdAt:'2026-12-09T00:00:00Z',expiresAt:'2099-01-01T00:00:00Z'};
+ assert.equal(notifications.isNotificationInbox({items:[item],total:1,page:1,hasMore:false}),true);
+ assert.equal(notifications.notificationPath(item),'/community/catalog/cp_star/governance?tab=team#proposal-'+item.id);
+ assert.equal(notifications.isInvitationNotification(item),false);
+});

@@ -40,6 +40,12 @@ function repositoryKey(value: string): string | null {
   return url && (new URL(url).hostname === "github.com" ? url.toLowerCase() : url);
 }
 
+/** Share a stable anchor between lineage details and canonical repository cards. */
+export function repositoryAnchorId(value: string): string | null {
+  const key = repositoryKey(value);
+  return key ? `repository-${key}` : null;
+}
+
 export function repositoryVersionDate(version: RepositoryVersion): { value: string; kind: "update" | "publication" } | null {
   for (const [value, kind] of [[version.released_at, "update"], [version.published_at, "publication"]] as const) {
     if (value && Number.isFinite(Date.parse(value))) return { value, kind };

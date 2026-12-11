@@ -25,7 +25,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   return <>
     <header className="community-heading"><h1>{repo ? `${repo.name} contributions` : "Contribution History"}</h1>
       <p>{repo ? "Published updates and contribution records for this repository." : "Explore the work behind community tools, or find a member to see their published contributions."}</p>
-      <div className="community-actions">{item && <Link className="community-secondary" href={`/community/catalog/${item.id}`}>← {item.name}</Link>}
+      <div className="community-actions">
         <Link className="community-secondary" href="/community/contributors">Find contributors</Link></div>
       {repository && <p className="community-repository-path">{repository}</p>}
     </header>

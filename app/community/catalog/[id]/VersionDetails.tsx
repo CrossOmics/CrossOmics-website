@@ -6,9 +6,9 @@ import RegistryCredits from "../../RegistryCredits";
 import WithdrawVersion from "./WithdrawVersion";
 import CorrectVersionCredits from "./CorrectVersionCredits";
 
-export default function VersionDetails({ version, parent, upstreamParent, issue, pipelineId, canManage, v2, recommended }: {
+export default function VersionDetails({ version, parent, upstreamParent, issue, pipelineId, canManage, v2, recommended, detailsHref }: {
   version: RepositoryVersion; parent: RepositoryVersion | null; upstreamParent: RepositoryVersion | null; issue: LineageNode["issue"];
-  pipelineId: string; canManage: boolean; v2: boolean; recommended: boolean;
+  pipelineId: string; canManage: boolean; v2: boolean; recommended: boolean; detailsHref?: string;
 }) {
   const repo = httpsUrl(version.repo);
   const date = repositoryVersionDate(version);
@@ -22,6 +22,7 @@ export default function VersionDetails({ version, parent, upstreamParent, issue,
         <span className="community-tag">{toolTypeLabel("type" in version ? version.type : version.kind)}</span>
         {!version.withdrawn && recommended && <span className="community-tag community-recommended">Recommended</span>}
         {version.withdrawn && <span className="community-tag">Withdrawn</span>}
+        {detailsHref && <a href={detailsHref} className="community-link community-version-details-link">View details</a>}
       </div>
       <p>{[date && `${date.kind === "publication" ? "Published " : ""}${date.value.slice(0, 10)}`, parent && `Based on ${parent.label}`].filter(Boolean).join(" · ") || "Date not recorded"}</p>
       {upstreamParent && <p>Derived from {upstreamParent.label} in {upstreamParent.repo}.</p>}

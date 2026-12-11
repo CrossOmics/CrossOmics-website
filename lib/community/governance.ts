@@ -3,6 +3,7 @@ export type GovernanceTarget = { repository: string; versionId: string | null; c
 export type GovernanceProposal = {
   id: string; kind: "invite" | "add" | "transfer" | "remove"; candidate: { id: string; name: string } | null;
   subjectId: string | null; proposer: { id: string; name: string }; memberIds: string[]; membershipVersion: number;
+  approvalRule?: "head" | "majority" | "administrator"; approverIds?: string[];
   policyVersion: string; required: number; votes: { actorId: string; eventId: string }[];
   status: "voting" | "awaiting_acceptance" | "effective" | "superseded" | "expired" | "rejected";
   createdAt: string; expiresAt: string; reason: string; createdEventId: string; acceptedEventId: string | null;
@@ -10,6 +11,7 @@ export type GovernanceProposal = {
 export type GovernanceState = {
   toolId: string; version: number; membershipVersion: number; policyVersion: string;
   members: { actorId: string; name: string; credit: { name: string; github?: string; url?: string; orcid?: string }; grantEventId: string }[];
+  headMaintainerId?: string | null; headAppointmentEventId?: string | null;
   recommendations: GovernanceTarget[]; adminPick: GovernanceTarget | null; proposals: GovernanceProposal[]; lastEventHash: string | null;
 };
 export type GovernanceEvent = {
@@ -30,18 +32,19 @@ export type GovernanceTrust = { logId: string; keyId: string; publicKey: JsonWeb
 export type GovernanceCheckpoint = { body: { logId: string; keyId: string; treeSize: number; rootHash: string; lastEventHash: string; stateHash: string; previousCheckpointHash: string | null; recordedAt: string }; signature: string };
 export type GovernanceEvidence = { events: GovernanceEvent[]; selectedIndex: number; proof: { side: "left" | "right"; hash: string }[]; checkpoint: GovernanceCheckpoint; previousCheckpoint: GovernanceCheckpoint | null; trust: GovernanceTrust };
 export type GovernanceEventDetail = { event: GovernanceEvent; dependencies: GovernanceEvent[]; checkpoint: GovernanceCheckpoint; assurance: GovernanceAssurance };
-export type GovernanceAction = "invite" | "propose_add" | "propose_transfer" | "propose_remove" | "vote" | "accept" | "recommend" | "admin_pick" | "revoke" | "leave";
+export type GovernanceAction = "set_head" | "invite" | "propose_add" | "propose_transfer" | "propose_remove" | "vote" | "accept" | "recommend" | "admin_pick" | "revoke" | "leave";
 
 export function proposalActions(proposal: GovernanceProposal, capabilities: GovernanceCapabilities, membershipVersion: number) {
   const current = proposal.membershipVersion === membershipVersion && Date.parse(proposal.expiresAt) > Date.now();
   return {
     canVote: current && proposal.status === "voting" && !!capabilities.actorId && capabilities.canManage &&
+      (proposal.approvalRule !== "head" || !!proposal.approverIds?.includes(capabilities.actorId)) &&
       proposal.memberIds.includes(capabilities.actorId) && proposal.candidate?.id !== capabilities.actorId && !proposal.votes.some(vote => vote.actorId === capabilities.actorId),
     canAccept: current && proposal.status === "awaiting_acceptance" && !!capabilities.actorId && proposal.candidate?.id === capabilities.actorId
   };
 }
 export function governanceActionLabel(action: string) {
-  return ({ "tool.initialized": "Tool governance baseline", "administrators.observed": "Administrator authorization snapshot", "maintainer.invited": "Maintainer invited", "proposal.created": "Proposal created", "proposal.voted": "Proposal approval", "maintainer.accepted": "Maintainer invitation accepted", "recommendation.changed": "Team recommendation changed", "admin_pick.changed": "Administrator pick changed", "maintainer.left": "Maintainer left", "maintainer.revoked": "Maintainer revoked", invite: "Invitation", propose_add: "Add maintainer proposal", propose_transfer: "Handoff proposal", propose_remove: "Remove maintainer proposal", vote: "Approval vote", accept: "Invitation accepted", recommend: "Team recommendation", admin_pick: "Administrator pick", revoke: "Emergency revocation", leave: "Maintainer departure" } as Record<string, string>)[action] ?? action.replaceAll("_", " ").replaceAll(".", " ");
+  return ({ "head_maintainer.changed": "Head maintainer changed", "policy.changed": "Membership approval policy updated", set_head: "Designate head maintainer", "tool.initialized": "Tool governance baseline", "administrators.observed": "Administrator authorization snapshot", "maintainer.invited": "Maintainer invited", "proposal.created": "Proposal created", "proposal.voted": "Proposal approval", "maintainer.accepted": "Maintainer invitation accepted", "recommendation.changed": "Team recommendation changed", "admin_pick.changed": "Administrator pick changed", "maintainer.left": "Maintainer left", "maintainer.revoked": "Maintainer revoked", invite: "Invitation", propose_add: "Add maintainer proposal", propose_transfer: "Handoff proposal", propose_remove: "Remove maintainer proposal", vote: "Approval vote", accept: "Invitation accepted", recommend: "Team recommendation", admin_pick: "Administrator pick", revoke: "Emergency revocation", leave: "Maintainer departure" } as Record<string, string>)[action] ?? action.replaceAll("_", " ").replaceAll(".", " ");
 }
 
 export function canonicalGovernance(value: unknown): string {

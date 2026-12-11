@@ -69,6 +69,23 @@ before(async () => {
     } else if (request.url?.startsWith("/api/community/v2/admin/tools")) {
       if(mode!=="admin"){response.writeHead(403).end("{}");return;}
       response.end(JSON.stringify({items:[managed],page:1,hasMore:false}));
+    } else if (request.url?.startsWith("/api/community/v2/access-requests")) {
+      if(mode==="role-old"){response.writeHead(404).end("{}");return;}
+      if(mode==="role-error"){response.writeHead(503).end("{}");return;}
+      const item={id:"00000000-0000-4000-8000-000000000030",role:"tool_maintainer",toolId:"cp_managed",toolName:"Managed Tool",applicantName:"Applicant Researcher",reason:"I can help maintain and review updates for this tool.",status:["role-response","governance","reviewer"].includes(mode)?"reviewed":"pending",createdAt:"2026-12-08T00:00:00Z",reviewerName:mode==="role-response"?"Tool maintainer":null,response:mode==="role-response"?"Please continue with the invitation workflow.":null,reviewedAt:mode==="role-response"?"2026-12-08T01:00:00Z":null,responseReadAt:null};
+      const requestedId=new URL(request.url,"http://fixture").pathname.match(/\/([a-f0-9-]{36})$/)?.[1];
+      if(requestedId){item.id=requestedId;if(requestedId.endsWith("31"))item.toolId="cp_other";if(requestedId.endsWith("32"))item.status="pending";if(requestedId.endsWith("33")){item.role="platform_admin";item.toolId=null;item.toolName=null;}if(requestedId.endsWith("34"))item.status="declined";}
+      if(request.method==="POST"){let body="";request.on("data",chunk=>body+=chunk);request.on("end",()=>{const received=JSON.parse(body);response.writeHead(request.url.includes("/review")||request.url.includes("/read")?200:201).end(JSON.stringify({request:{...item,status:received.decision||"pending"},read:true,reused:false,received}));});return;}
+      const path=new URL(request.url,"http://fixture").pathname;
+      if(path.endsWith(item.id))response.end(JSON.stringify({request:{...item,contributorId:["role-reviewer","governance","reviewer"].includes(mode)?"123459":"123456"},canReview:mode==="role-reviewer",viewerIsApplicant:!["role-reviewer","governance","reviewer"].includes(mode),hasRequestedRole:false}));
+      else response.end(JSON.stringify({items:[item],total:1,page:1,hasMore:false,canReviewRequests:mode==="role-reviewer"}));
+    } else if (request.url?.startsWith("/api/community/v2/me/notifications")) {
+      if(mode==="notifications-error"){response.writeHead(503).end("{}");return;}
+      if(mode==="notifications-old"){response.writeHead(404).end("{}");return;}
+      const page=Number(new URL(request.url,"http://fixture").searchParams.get("page")||1);
+      if(["role-reviewer","role-response"].includes(mode)){response.end(JSON.stringify({items:[{id:"00000000-0000-4000-8000-000000000030",kind:mode==="role-reviewer"?"role_request":"role_response",role:"tool_maintainer",status:mode==="role-reviewer"?"pending":"reviewed",toolId:"cp_managed",toolName:"Managed Tool",senderName:"Applicant Researcher",reason:"I can help maintain this tool.",createdAt:"2026-12-08T00:00:00Z"}],total:1,page:1,hasMore:false}));return;}
+      const pending=mode==="notifications";
+      response.end(JSON.stringify({items:pending&&page===1?[{id:"00000000-0000-4000-8000-000000000002",kind:"invite",toolId:"cp_managed",toolName:"Managed Tool",senderName:"Tool administrator",reason:"Help us maintain this tool.",createdAt:"2026-12-01T00:00:00Z",expiresAt:"2099-12-08T00:00:00Z"}]:[],total:pending?21:0,page,hasMore:pending&&page===1}));
     } else if (request.url === "/api/community/v2/me/profile") {
       if(mode==="profile-old"){response.writeHead(404).end("{}");return;}
       const profile={displayName:mode === "new-member" ? null : "Jiapeng Zhang",contributor:{slug:"contributor_"+(mode === "new-member"?"b":"a").repeat(64),name:mode === "new-member" ? "New researcher" : "Jiapeng Zhang",login:"test-user"}};
@@ -648,7 +665,7 @@ test("maintenance ranking is a native Community route with current home navigati
   const html = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
   assert.match(html, /<h1>Maintenance ranking<\/h1>/);
   assert.match(html, /aria-current="page" href="\/community\/ranking"/);
-  assert.match(html, /href="\/#registry"/);
+  assert.match(html, /<a href="\/">Home<\/a>/);
   assert.match(html, /href="\/community\/sign-in\?returnTo=%2Fcommunity%2Faccount"/);
   assert.match(html, /Not ranked/);
   assert.match(html, /How the score is computed/);
@@ -770,7 +787,7 @@ async function accountPage(path,mode="ready"){
 }
 
 test("account home, settings and security require sign-in with exact return destinations",async()=>{
- for(const path of ["/community/account","/community/account/settings","/community/account/security"]){
+ for(const path of ["/community/account","/community/account/settings","/community/account/security","/community/account/notifications"]){
   const {response}=await accountPage(path,"anonymous");assert.equal(response.status,307,path);
   assert.equal(response.headers.get("location"),"/community/sign-in?"+new URLSearchParams({returnTo:path}));
  }
@@ -856,4 +873,71 @@ test("home exposes one top-level sign-in or profile link based on the verified s
   assert.doesNotMatch(communityNav,/Sign in|Account menu|My profile/);
   assert.doesNotMatch(html,/aria-label="Breadcrumb"/);
  }
+});
+
+
+test("notifications show private invitation context, direct proposal links, count and pagination",async()=>{
+ const {response,html}=await accountPage("/community/account/notifications","notifications");assert.equal(response.status,200);
+ assert.match(html,/<h1>Notifications<\/h1>/);assert.match(html,/Managed Tool/);assert.match(html,/Tool administrator/);assert.match(html,/Help us maintain this tool/);
+ assert.match(html,/href="\/community\/catalog\/cp_managed\/governance\?tab=team#proposal-00000000-0000-4000-8000-000000000002"/);
+ assert.match(html,/aria-label="Notifications, 21 items need attention"/);assert.match(html,/href="\/community\/account\/notifications\?page=2"/);
+ assert.match(html,/aria-current="page"[^>]*>Notifications/);
+ const {html:empty}=await accountPage("/community/account/notifications");assert.match(empty,/No notifications need attention/);
+ for(const mode of ["notifications-error","notifications-old","legacy"]){const {html:failure}=await accountPage("/community/account/notifications",mode);assert.match(failure,/Notifications are temporarily unavailable/);assert.doesNotMatch(failure,/No notifications need attention/);}
+ const {html:invalid}=await accountPage("/community/account/notifications?page=wat","notifications");assert.match(invalid,/Choose a valid page/);
+});
+
+test("notifications proxy is a private GET-only route",async()=>{
+ const path=base+"/api/community/v2/me/notifications";
+ const read=await fetch(path,{headers:{cookie:"community_session=notifications"}});assert.equal(read.status,200);assert.equal((await read.json()).total,21);assert.match(read.headers.get("cache-control"),/no-store/);
+ const bearer=await fetch(path,{headers:{cookie:"community_session=notifications",authorization:"Bearer desktop"}});assert.equal(bearer.status,403);
+ const write=await fetch(path,{method:"POST",body:"{}"});assert.equal(write.status,405);
+ const other=await fetch(path+"/123456");assert.equal(other.status,404);
+ const {html}=await accountPage("/community","anonymous");assert.doesNotMatch(html,/aria-label="Notifications/);
+});
+
+
+test("role guide pages explain both access workflows publicly without granting permissions",async()=>{
+ const guide=await accountPage("/community/guide","anonymous");assert.equal(guide.response.status,200);
+ for(const path of ["/community/guide/tool-maintainer","/community/guide/platform-administrator"])assert.ok(guide.html.includes('href="'+path+'"'));
+ const maintainer=await accountPage("/community/guide/tool-maintainer","anonymous");assert.equal(maintainer.response.status,200);
+ assert.match(maintainer.html,/<h1>Become a tool maintainer<\/h1>/);
+ for(const phrase of ["Prepare maintainer invitation","Prepare membership proposal","Only the head approves","without a maintainer vote","Designate head maintainer","Accept invitation","seven days"])assert.ok(maintainer.html.toLowerCase().includes(phrase.toLowerCase()),phrase);
+ assert.match(maintainer.html,/aria-label="Alternative invitation routes"/);
+ assert.match(maintainer.html,/href="\/community\/account\/role-requests\/new\?role=tool_maintainer"/);assert.match(maintainer.html,/href="\/community\/mine"/);
+ const admin=await accountPage("/community/guide/platform-administrator","anonymous");assert.equal(admin.response.status,200);
+ assert.match(admin.html,/<h1>Become a platform administrator<\/h1>/);
+ assert.match(admin.html,/GitHub/);assert.match(admin.html,/authorized platform operator/);assert.match(admin.html,/does not grant administrator access/);
+ assert.match(admin.html,/href="\/community\/admin"/);
+ assert.doesNotMatch(admin.html,/<form|action="\/api\/community/);
+});
+
+
+test("private role request pages preserve login destinations and show real service availability",async()=>{
+ const path="/community/account/role-requests/new?role=tool_maintainer";
+ const anon=await accountPage(path,"anonymous");assert.equal(anon.response.status,307);assert.equal(anon.response.headers.get("location"),"/community/sign-in?"+new URLSearchParams({returnTo:path}));
+ const form=await accountPage(path,"role-ready");assert.equal(form.response.status,200);assert.match(form.html,/<h1>Request a role<\/h1>/);assert.match(form.html,/name="reason"/);assert.match(form.html,/name="toolId"/);assert.match(form.html,/Example tool/);
+ for(const mode of ["role-old","role-error"]){const failure=await accountPage(path,mode);assert.match(failure.html,/Role requests are temporarily unavailable/);assert.doesNotMatch(failure.html,/name="reason"/);}
+ const list=await accountPage("/community/account/role-requests","role-ready");assert.match(list.html,/Pending review/);assert.match(list.html,/00000000-0000-4000-8000-000000000030/);
+});
+
+test("role request review and response pages keep permissions and next-step workflows distinct",async()=>{
+ const path="/community/account/role-requests/00000000-0000-4000-8000-000000000030";
+ const own=await accountPage(path,"role-ready");assert.match(own.html,/I can help maintain/);assert.doesNotMatch(own.html,/name="decision"/);
+ const reviewer=await accountPage(path,"role-reviewer");assert.match(reviewer.html,/name="decision"/);assert.match(reviewer.html,/123459/);assert.match(reviewer.html,/does not grant/);
+ const result=await accountPage(path,"role-response");assert.match(result.html,/Please continue with the invitation workflow/);assert.match(result.html,/Mark response as read/);
+ for(const mode of ["role-reviewer","role-response"]){const feed=await accountPage("/community/account/notifications",mode);assert.match(feed.html,/href="\/community\/account\/role-requests\/00000000-0000-4000-8000-000000000030"/);assert.match(feed.html,/1 item needs attention/);}
+ const endpoint=base+"/api/community/v2/access-requests";
+ assert.equal((await fetch(endpoint,{headers:{cookie:"community_session=role-ready",authorization:"Bearer desktop"}})).status,403);
+ assert.equal((await fetch(endpoint+"/00000000-0000-4000-8000-000000000030",{method:"POST",body:"{}"})).status,405);
+ assert.equal((await fetch(endpoint+"/00000000-0000-4000-8000-000000000030/review",{headers:{cookie:"community_session=role-ready"}})).status,405);
+});
+
+
+test("reviewed maintainer requests prefill authorized governance forms without exposing private reasons",async()=>{
+ const id="00000000-0000-4000-8000-000000000030",path="/community/catalog/cp_managed/governance?tab=team&request="+id;
+ for(const mode of ["governance","reviewer"]){const {html}=await accountPage(path,mode);const candidate=html.match(/<input[^>]*name="candidateId"[^>]*>/)?.[0]||"";assert.match(candidate,/readOnly=""/);assert.match(candidate,/value="123459"/);assert.match(html,/name="candidateName"[^>]*value="Applicant Researcher"/);assert.doesNotMatch(html,/I can help maintain and review updates for this tool/);}
+ for(const suffix of ["31","32","33","34"]){const {html}=await accountPage(path.replace(/30$/,suffix),"governance");assert.doesNotMatch(html,/name="candidateId"[^>]*value="123459"/);}
+ const own=await accountPage(path,"candidate"),anonymous=await accountPage(path,"anonymous");assert.doesNotMatch(own.html,/name="candidateId"/);assert.doesNotMatch(anonymous.html,/name="candidateId"/);
+ const detail=await accountPage("/community/account/role-requests/"+id,"reviewer");assert.match(detail.html,/request=00000000-0000-4000-8000-000000000030#manage-governance/);assert.match(detail.html,/Prepare membership proposal/);
 });

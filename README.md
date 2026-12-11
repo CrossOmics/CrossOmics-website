@@ -90,3 +90,9 @@ See [Governance rollout](docs/governance-rollout.md) for migration 005, signing/
 ## Community information architecture update
 
 See [Community restructure rollout](docs/community-restructure.md) for the current Tool-wide lineage, reviewed submission entry points, repository contribution filtering, shared public/personal contributor profiles, administrator dashboard and paired API migration. This section supersedes the older per-repository lineage and direct web recording descriptions above. The isolated local suites are now available together with `npm test`.
+
+## Role requests and notifications
+
+The account area includes private role applications, reviewer replies and actionable notifications. Maintainer applications carry the applicant identity into the governance invitation form. Governance policy 2.0 uses administrator-designated head maintainers to approve new members; candidate acceptance is still required. The governance team page prioritizes pending work, with team details in a sidebar and secondary controls below.
+
+Deploy the paired backend and apply migration 008 before deploying this frontend. Existing tools upgrade through a signed policy event and need an administrator to explicitly designate their head maintainer. Historical records are retained; pending policy 1.0 proposals are superseded. See the backend role-request and governance rollout notes.

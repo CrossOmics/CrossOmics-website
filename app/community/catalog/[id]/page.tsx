@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import RegistryCredits from "../../RegistryCredits";
 import { communityCatalogItem, communitySession, registryV2Item, toolManagement, toolGovernance } from "@/lib/community/service";
 import { toolMaintainers } from "@/lib/community/tool-maintenance";
 import type { RegistryItemV2 } from "@/lib/community/registry-v2";
@@ -8,6 +7,8 @@ import EditProjectMetadata from "./EditProjectMetadata";
 import RegistryMetadata from "../../RegistryMetadata";
 import RepositoryVersions from "./RepositoryVersions";
 import ToolLineage from "./ToolLineage";
+import { ToolLineageProvider, ToolLineageToggle } from "./ToolLineageDisclosure";
+import ToolOverview from "./ToolOverview";
 import { httpsUrl } from "@/lib/community/https-url";
 
 export default async function RegistryDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -24,25 +25,15 @@ export default async function RegistryDetail({ params }: { params: Promise<{ id:
   const maintainers = v2Item ? toolMaintainers(v2Item) : [];
   const originalAuthors = v2Item?.versions.find(version => version.type === "original")?.authors ?? [];
   return (
-    <>
-      <header className="community-heading">
-        <Link href="/#registry" className="community-link">← Back to registry</Link>
-        <h1>{item.name}</h1>
-        <p>{item.description}</p>
-        <div className="community-actions">
-          <Link className="community-secondary" href={`/community/catalog/${item.id}/governance`}>Public governance</Link>
+    <ToolLineageProvider>
+      <ToolOverview name={item.name} description={item.description} domain={item.domain} status={item.status} citations={citations ?? null}
+        originalAuthors={originalAuthors} maintainers={maintainers} modalities={item.modalities ?? []}
+        actions={<>
           {v2 && <Link className="community-primary" href={`/community/registry/submit?pipelineId=${item.id}`}>Submit an update</Link>}
+          <ToolLineageToggle />
+          <Link className="community-secondary" href={`/community/catalog/${item.id}/governance`}>Public governance</Link>
           {managed?.data && <Link className="community-secondary" href={`/community/catalog/${item.id}/manage`}>Manage this tool</Link>}
-        </div>
-      </header>
-      <dl className="community-detail-grid">
-        <div><dt>Domain</dt><dd>{item.domain}</dd></div>
-        {originalAuthors.length > 0 && <div><dt>Original authors</dt><dd><RegistryCredits credits={originalAuthors} /></dd></div>}
-        <div><dt>Community maintainers</dt><dd>{maintainers.length ? <RegistryCredits credits={maintainers} /> : "No registered maintainers assigned"}</dd></div>
-        <div><dt>Status</dt><dd>{item.status}</dd></div>
-        {item.modalities?.some(value => value.trim()) && <div><dt>Modalities</dt><dd>{item.modalities.join(", ")}</dd></div>}
-        <div><dt>Recent citations</dt><dd>{citations == null ? "Data unavailable" : citations.toLocaleString("en-US")}</dd></div>
-      </dl>
+        </>} />
       {[item.algorithms, item.inputs, item.outputs].some(values => values?.some(value => value.trim())) &&
         <section className="community-section">
           <h2>Algorithms and data</h2>
@@ -63,6 +54,6 @@ export default async function RegistryDetail({ params }: { params: Promise<{ id:
           </ul>
         </section>
       )}
-    </>
+    </ToolLineageProvider>
   );
 }

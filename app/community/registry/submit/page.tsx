@@ -40,7 +40,6 @@ export default async function RegistrySubmitPage({ searchParams }: {
   return (
     <>
       <header className="community-heading">
-        <Link href="/community/submit" className="community-link">← All contribution options</Link>
         <h1>Submit a Tool or Update</h1>
         <p>Register an original tool, or submit an update to an existing tool. CrossOmics administrators review submissions before publication.</p>
         {v2 && signedIn && <div className="community-actions">

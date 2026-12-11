@@ -15,7 +15,7 @@ export default async function Administration({searchParams}: {searchParams:Promi
   const data = await adminTools({q,page:query.page});
   const pageHref = (page:number) => "/community/admin?" + new URLSearchParams({q,page:String(page)});
   return <AccountFrame>
-    <header className="community-heading"><Link className="community-link" href="/community/mine">← My Contributions</Link><h1>Administration</h1>
+    <header className="community-heading"><h1>Administration</h1>
       <p>Manage registered tools and their community maintainers.</p><div className="community-actions"><span className="community-tag">Super Administrator</span><Link className="community-secondary" href="/community/registry/submissions?all=1">Review submissions</Link></div></header>
     <section className="community-section"><h2>Manage registered tools</h2>
       <p>Open a tool to manage its maintainers, metadata and recommended implementations. Changes follow the tool’s governance policy and are checked by the service.</p>
