@@ -7,7 +7,7 @@ import { accountLinks, type AccountCapabilities } from "@/lib/community/account-
 
 export default function AccountSidebar(capabilities: AccountCapabilities) {
   const pathname = usePathname(), query = useSearchParams();
-  const current = pathname === "/community/registry/submissions" ? query.get("all") === "1" ? pathname + "?all=1" : "/community/mine" : pathname;
+  const current = pathname?.startsWith("/community/account/role-requests/") ? "/community/account/role-requests" : pathname === "/community/registry/submissions" ? query.get("all") === "1" ? pathname + "?all=1" : "/community/mine" : pathname;
   const links = accountLinks(capabilities);
   const selected = links.find(link => link.href === current)?.label ?? "Account pages";
   const disclosure = useRef<HTMLDetailsElement>(null);

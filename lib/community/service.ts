@@ -1,3 +1,5 @@
+import type { RoleRequestDetail, RoleRequestList } from "./role-requests";
+import { isNotificationInbox, type NotificationInbox } from "./notifications";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { normalizeRegistryItem, normalizeRegistrySubmission, type RegistryItemV2, type RegistrySubmissionV2 } from "./registry-v2";
@@ -247,3 +249,22 @@ export const myPublicProfile = cache(async function myPublicProfile() {
   try { return await communityData<MyPublicProfile>("me/profile", true, "v2"); }
   catch { return null; }
 });
+
+
+export const myNotifications = cache(async (page = 1): Promise<NotificationInbox | null> => {
+  try {
+    const data = await communityData<unknown>(`me/notifications?page=${page}`, true, "v2");
+    return isNotificationInbox(data) ? data : null;
+  } catch { return null; }
+});
+
+
+export const roleRequests = cache(async (scope: "mine" | "review" = "mine", page = 1): Promise<RoleRequestList | null> => {
+  try { return await communityData<RoleRequestList>(`access-requests?${new URLSearchParams({scope,page:String(page)})}`, true, "v2"); }
+  catch { return null; }
+});
+
+export async function roleRequest(id: string): Promise<{data: RoleRequestDetail | null; missing: boolean}> {
+  try { return {data: await communityData<RoleRequestDetail>(`access-requests/${encodeURIComponent(id)}`, true, "v2"),missing:false}; }
+  catch (error) { return {data:null,missing:error instanceof ServiceError && error.status===404}; }
+}

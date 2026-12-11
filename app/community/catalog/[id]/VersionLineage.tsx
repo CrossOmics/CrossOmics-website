@@ -7,10 +7,10 @@ import styles from "./VersionLineage.module.css";
 type Version = { id: string; label: string; parent: string | null; type: string; repo: string; withdrawn: boolean; authors: string; subtitle?: string; issue?: LineageNode["issue"] };
 type Point = { x: number; y: number };
 
-export default function VersionLineage({ versions, recommendedIds = [], details, latestId, repositoryName, toolLevel = false, implementationLevel = false }: {
-  versions: Version[]; recommendedIds?: string[]; details: ReactNode[]; latestId?: string; repositoryName?: string; toolLevel?: boolean; implementationLevel?: boolean;
+export default function VersionLineage({ versions, recommendedIds = [], details, latestId, repositoryName, toolLevel = false, implementationLevel = false, embedded = false }: {
+  versions: Version[]; recommendedIds?: string[]; details: ReactNode[]; latestId?: string; repositoryName?: string; toolLevel?: boolean; implementationLevel?: boolean; embedded?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(embedded);
   const [selected, setSelected] = useState(latestId ?? versions[0]?.id ?? "");
   const [view, setView] = useState<LineageView>({ scale: 1, x: 24, y: 24 });
   const viewport = useRef<HTMLDivElement>(null);
@@ -50,21 +50,6 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
     element.addEventListener("wheel", wheel, { passive: false });
     return () => { observer.disconnect(); element.removeEventListener("wheel", wheel); pointers.current.clear(); gesture.current = null; };
   }, [open, layout]);
-
-  useEffect(() => {
-    if (!toolLevel) return;
-    const reveal = () => { if (window.location.hash === "#lineage") setOpen(true); };
-    const onLink = (event: MouseEvent) => {
-      const link = event.target instanceof window.Element ? event.target.closest("a[href]") : null;
-      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const target = new URL(link.getAttribute("href")!, window.location.href);
-      if (target.pathname === window.location.pathname && target.search === window.location.search && target.hash === "#lineage") setOpen(true);
-    };
-    reveal();
-    window.addEventListener("hashchange", reveal);
-    document.addEventListener("click", onLink);
-    return () => { window.removeEventListener("hashchange", reveal); document.removeEventListener("click", onLink); };
-  }, [toolLevel]);
 
   const point = (event: PointerEvent) => {
     const rect = viewport.current!.getBoundingClientRect();
@@ -114,11 +99,11 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
   };
 
   return <section className={repositoryName ? "community-repository-versions" : "community-section"} aria-label={repositoryName ? `${repositoryName} versions` : "Tool versions"}>
-    <div className={styles.heading}>
+    {!embedded && <div className={`${styles.heading}${toolLevel ? ` ${styles.compactHeading}` : ""}`}>
       {repositoryName ? <h4>{open ? `${repositoryName} lineage` : "Latest known update"}</h4> : <h2>{toolLevel ? "Tool lineage" : "Versions"}</h2>}
-      {versions.length > 0 && <button className="community-primary" type="button" aria-expanded={open} aria-controls={graphId}
+      {versions.length > 0 && <button className={toolLevel ? styles.toggle : "community-primary"} type="button" aria-expanded={open} aria-controls={graphId}
         onClick={() => setOpen(!open)}>{open ? (repositoryName ? "View latest update" : "Hide lineage") : "View lineage"}</button>}
-    </div>
+    </div>}
     {open && <div id={graphId} className={styles.graph}>
       <div className={styles.caption}><span>{implementationLevel ? "Implementation lineage" : "Version lineage"}</span><span>{implementationLevel ? "Select an implementation to view its published update" : "Select a version to view details"}</span></div>
       <div className={styles.toolbar} role="group" aria-label="Lineage view controls">
@@ -172,8 +157,8 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
       {layout.nodes.some(node=>node.issue) && <p className={styles.warning} role="status">Some parent relationships are unavailable or invalid. Those versions are shown without a connecting parent.</p>}
       <p className={styles.selection} role="status">{implementationLevel ? "Selected implementation" : "Selected version"}: {versions[currentIndex]?.label}</p>
     </div>}
-    <ul id={open ? `${graphId}-details` : undefined} className={`community-record-list ${styles.details}`}>
-      {open ? details[currentIndex] : toolLevel ? null : latestId ? details[Math.max(0, versions.findIndex(version => version.id === latestId))] : details}
-    </ul>
+    {open && <ul id={`${graphId}-details`} className={`community-record-list ${styles.details}`}>
+      {details[currentIndex]}
+    </ul>}
   </section>;
 }

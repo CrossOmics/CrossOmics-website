@@ -22,7 +22,7 @@ Older services show unavailable directory/admin notices rather than fabricated m
 ## Policy decisions retained
 
 - Maintainer Picks use existing tool-scoped recommendation authority. Historical administrator endorsements remain recorded under their existing signed action and are labeled Platform endorsement in governance; no historical event is rewritten.
-- Signed governance currently uses membership proposals, majority votes and candidate acceptance. A privileged Lead Maintainer able to remove members unilaterally conflicts with that existing policy. This update does not introduce that authority; a versioned policy change is required to resolve it. Tool maintainers can use existing invitations/proposals, and administrators retain audited revocation authority.
+- Governance policy 2.0 lets platform administrators designate a head from current tool maintainers. Adding members needs head approval and candidate acceptance; administrator invitations remain available. Transfer and removal retain majority approval. Legacy state upgrades through a signed policy event without rewriting historical records; existing members are not automatically promoted to head. Administrators retain audited revocation authority.
 - Existing review permissions and self-review prevention remain unchanged. The dashboard does not grant new global administrator privileges; its Role Management sketch was not a finalized permission-grant policy.
 - Benchmark integration follows existing external evidence links. Automatic JSON metric ingestion is not added without a confirmed source/schema. Formal verification remains unclaimed.
 

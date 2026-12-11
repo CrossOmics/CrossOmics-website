@@ -52,3 +52,32 @@ test('narrow account navigation starts collapsed and closes when the destination
  await sidebar('/community/registry/submissions');assert.equal(details.open,false);
  await sidebar('/community/registry/submissions','all=1');assert.match(details.querySelector('summary').textContent,/Review submissions/);
 });
+
+
+test('notification shortcut refreshes the pending count on focus and clears stale counts on errors',async()=>{
+ const Shortcut=require('../app/community/NotificationShortcut.tsx').default;
+ const original=globalThis.fetch;let requests=0,finish;
+ globalThis.fetch=async(url,options)=>{requests++;assert.equal(url,'/api/community/v2/me/notifications');assert.equal(options.credentials,'same-origin');return new Promise(resolve=>finish=resolve);};
+ const data=total=>({ok:true,json:async()=>({items:[],total,page:1,hasMore:false})});
+ try {
+  await act(()=>root.render(createElement(PathnameContext.Provider,{value:'/community/account/notifications'},createElement(Shortcut,{initialCount:21}))));
+  let link=document.querySelector('a');assert.equal(link.getAttribute('aria-label'),'Notifications, 21 items need attention');assert.equal(link.getAttribute('aria-current'),'page');
+  await act(async()=>{finish(data(1));});assert.equal(link.getAttribute('aria-label'),'Notifications, 1 item needs attention');
+  await act(()=>window.dispatchEvent(new window.Event('focus')));assert.equal(requests,2);
+  await act(async()=>{finish(data(0));});assert.equal(link.getAttribute('aria-label'),'Notifications, no items need attention');assert.ok(!document.querySelector('.community-notification-count'));
+  await act(()=>window.dispatchEvent(new window.Event('focus')));
+  await act(async()=>{finish({ok:false});});assert.equal(link.getAttribute('aria-label'),'Notifications, count unavailable');
+  Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+  await act(()=>window.dispatchEvent(new window.Event('focus')));assert.equal(requests,3);
+ } finally {
+  delete document.visibilityState;await render();globalThis.fetch=original;
+ }
+});
+
+test('notification account destination preserves sign-in and sidebar selection',async()=>{
+ const {isAccountArea}=require('../lib/community/account-links.ts');const {safeCommunityReturn}=require('../lib/community/return-path.ts');
+ assert.equal(isAccountArea('/community/account/notifications'),true);assert.equal(safeCommunityReturn('/community/account/notifications?page=2'),'/community/account/notifications?page=2');
+ const Sidebar=require('../app/community/account/AccountSidebar.tsx').default;
+ await act(()=>root.render(createElement(PathnameContext.Provider,{value:'/community/account/notifications'},createElement(SearchParamsContext.Provider,{value:new URLSearchParams()},createElement(Sidebar,{})))));
+ assert.equal(document.querySelector('a[aria-current="page"]').textContent,'Notifications');
+});

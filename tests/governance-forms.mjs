@@ -111,3 +111,41 @@ test('governance Update publication requires a nonempty public reason before sen
  const before=calls.length;await act(()=>document.querySelector('form').dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true})));assert.equal(calls.length,before);assert.match(document.querySelector('[role="alert"]').textContent,/public reason/i);
  document.querySelector('[name="reason"]').value='Reviewed benchmark and fixed commit';await act(()=>document.querySelector('form').dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true})));assert.deepEqual(calls.at(-1).body,{decision:'published',reason:'Reviewed benchmark and fixed commit'});
 });
+
+test('a reviewed request supplies candidate identity without copying its private reason',async()=>{
+ const Forms=require('../app/community/catalog/[id]/governance/GovernanceForms.tsx').default;
+ const value={...data,state:{...data.state,members:[],recommendations:[],adminPick:null},capabilities:{actorId:'admin',canManage:true,isAdmin:true}};
+ await act(()=>root.render(createElement(Forms,{key:'linked-request',data:value,requestCandidate:{requestId:'00000000-0000-4000-8000-000000000030',id:'123459',name:'Request applicant'}})));
+ const id=document.querySelector('[name="candidateId"]'),name=document.querySelector('[name="candidateName"]');
+ assert.equal(id.value,'123459');assert.equal(id.readOnly,true);assert.equal(name.value,'Request applicant');assert.equal(document.querySelector('textarea').value,'');
+ calls=[];await submit();assert.equal(calls[0].body.candidateId,'123459');assert.equal(calls[0].body.candidateName,'Request applicant');assert.equal(calls[0].body.reason,'I accept the role');assert.equal(calls[0].body.action,'invite');
+});
+
+test('administrator can designate an existing maintainer as head with a public reason',async()=>{
+ const Forms=require('../app/community/catalog/[id]/governance/GovernanceForms.tsx').default;
+ const state={...data.state,policyVersion:'2.0',headMaintainerId:null,members:[{actorId:'member',name:'Maintainer'}],recommendations:[],adminPick:null};
+ await act(()=>root.render(createElement(Forms,{key:'head-designation',data:{...data,state,capabilities:{actorId:'admin',canManage:true,isAdmin:true}}})));
+ assert.ok([...document.querySelectorAll('option')].some(o=>o.value==='set_head'));
+ await chooseAction('set_head');document.querySelector('[name="subjectId"]').value='member';calls=[];await submit();
+ assert.equal(calls[0].body.action,'set_head');assert.equal(calls[0].body.subjectId,'member');
+ await act(()=>root.render(createElement(Forms,{key:'ordinary-member',data:{...data,state,capabilities:{actorId:'member',canManage:true,isAdmin:false}}})));
+ assert.ok(![...document.querySelectorAll('option')].some(o=>o.value==='set_head'));
+ assert.ok(![...document.querySelectorAll('option')].some(o=>o.value==='propose_add'));
+ assert.match(document.body.textContent,/designate a head maintainer/i);
+});
+
+test('governance sections stay collapsed until opened, and management deep links reveal the form',async()=>{
+ let Disclosure;try{Disclosure=require('../app/community/catalog/[id]/governance/GovernanceDisclosure.tsx').default;}catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error;}
+ assert.equal(typeof Disclosure,'function');
+ window.history.replaceState(null,'','/');
+ await act(()=>root.render(createElement(Disclosure,{id:'manage-governance',title:'Manage governance'},createElement('p',null,'Form content'))));
+ assert.equal(document.querySelector('details').open,false);
+ await act(()=>{window.history.replaceState(null,'','#manage-governance');window.dispatchEvent(new dom.window.HashChangeEvent('hashchange'));});
+ assert.equal(document.querySelector('details').open,true);
+ await act(()=>{document.querySelector('details').open=false;document.querySelector('details').dispatchEvent(new dom.window.Event('toggle'));});
+ const jump=document.createElement('a');jump.href='#manage-governance';document.body.append(jump);
+ await act(()=>jump.click());assert.equal(document.querySelector('details').open,true,'Repeated same-hash links reopen a closed section');jump.remove();
+ window.history.replaceState(null,'','/');
+ await act(()=>root.render(createElement(Disclosure,{key:'request-handoff',id:'manage-governance',title:'Manage governance',defaultOpen:true},'Linked request form')));
+ assert.equal(document.querySelector('details').open,true);
+});

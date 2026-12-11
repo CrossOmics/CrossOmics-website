@@ -21,7 +21,6 @@ export default async function BountyPage({ params, searchParams }: {
   return (
     <>
       <header className="community-heading">
-        <Link href="/community/requests" className="community-link">← Development Requests</Link>
         <BountyTags item={item} />
         <h1 className="community-bounty-title">{item.title}</h1>
         <p className="community-record-meta">Posted by @{item.author} on <time dateTime={item.createdAt}>{item.createdAt.slice(0, 10)}</time></p>

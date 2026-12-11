@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { communitySession, desktopAuthAttempt } from "@/lib/community/service";
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -33,7 +32,6 @@ export default async function DesktopSignIn({ searchParams }: { searchParams: Pr
       ) : (
         <div className="community-actions"><a className="community-primary" href={login}>Sign in with GitHub</a></div>
       )}
-      <Link className="community-link" href="/">Back to Community</Link>
     </>
   );
 }

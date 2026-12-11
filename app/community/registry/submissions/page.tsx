@@ -23,7 +23,6 @@ export default async function RegistrySubmissions({ searchParams }: { searchPara
   return (
     <AccountFrame>
       <header className="community-heading">
-        <Link className="community-link" href="/community/submit">← Submit a Contribution</Link>
         <h1>{all ? "Tool Review Queue" : "My Tool Submissions"}</h1>
         <p>{all ? "Review the source, version lineage, and credits before publishing." : "Track your submissions and their review status."}</p>
         {admin && <div className="community-actions">

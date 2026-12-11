@@ -12,10 +12,9 @@ export default async function ManageTool({params}:{params:Promise<{id:string}>})
   const {data,status}=await toolManagement(id);
   if(!data)return <section className="community-notice"><h1>Tool management unavailable</h1>
     <p>{status===403?"Only assigned Tool maintainers and administrators can manage this tool.":"This tool cannot be managed right now. Please try again after the service is available."}</p>
-    <Link className="community-link" href={`/community/catalog/${id}`}>← Back to tool</Link></section>;
+    </section>;
   return <>
     <header className="community-heading">
-      <Link className="community-link" href={`/community/catalog/${data.item.id}`}>← Back to tool</Link>
       <h1>Manage {data.item.name}</h1>
       <p>Maintain tool information and choose Maintainer Picks. Manage registered maintainers through the tool’s governance process.</p>
     </header>

@@ -2,6 +2,8 @@ export type AccountCapabilities = { canManageRegistry?: boolean; canManageBounti
 export function accountLinks(capabilities: AccountCapabilities) {
   return [
     { href: "/community/account", label: "Account home", section: "Work" },
+    { href: "/community/account/notifications", label: "Notifications", section: "Work" },
+    { href: "/community/account/role-requests", label: "Role requests", section: "Work" },
     { href: "/community/mine", label: "My Contributions", section: "Work" },
     { href: "/community/account/settings", label: "Profile settings", section: "Account" },
     { href: "/community/account/security", label: "Sign-in & access", section: "Account" },
@@ -15,6 +17,6 @@ export function accountLinks(capabilities: AccountCapabilities) {
 
 
 export function isAccountArea(pathname: string | null) {
-  return pathname !== null && (/^\/community\/account(?:\/(?:settings|security))?$/.test(pathname) ||
+  return pathname !== null && (/^\/community\/account(?:\/(?:settings|security|notifications|role-requests(?:\/(?:new|[a-f0-9-]{36}))?))?$/.test(pathname) ||
     ["/community/mine", "/community/admin", "/community/registry/submissions"].includes(pathname));
 }
