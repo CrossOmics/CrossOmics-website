@@ -3,7 +3,7 @@ import Link from "next/link";
 import RoleGuide, { FlowArrow, FlowStep, Workflow } from "../RoleGuide";
 import styles from "../role-guide.module.css";
 
-export const metadata: Metadata = { title: "Become a platform administrator | CrossOmics", description: "How the CrossOmics platform team verifies and grants administrator access." };
+export const metadata: Metadata = { title: "Become a platform administrator", description: "How the CrossOmics platform team verifies and grants administrator access." };
 
 export default function PlatformAdministratorGuide() {
   return <RoleGuide role="platform-administrator" title="Become a platform administrator" summary="Administrator access requires a GitHub account and approval from the CrossOmics platform team.">

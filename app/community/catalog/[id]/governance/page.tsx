@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import GovernanceTabLabel from "./GovernanceTabLabel";
 import Link from "next/link";
 import { communitySession, toolGovernance, toolGovernanceReviews, roleRequest } from "@/lib/community/service";
@@ -9,8 +10,14 @@ import GovernanceTeam from "./GovernanceTeam";
 import UpdateReviewQueue from "./UpdateReviewQueue";
 import StatusPill from "../../../StatusPill";
 import styles from "./governance.module.css";
+import { toolMetadata } from "@/lib/community/page-metadata";
 
 type Query = { tab?: string; cursor?: string; actor?: string; action?: string; repository?: string; request?: string };
+
+export function generateMetadata({params}:{params:Promise<{id:string}>}):Promise<Metadata> {
+  return params.then(({id})=>toolMetadata(id,{title:"Governance",path:"/governance"}));
+}
+
 export default async function Governance({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Query>}) {
   const [{id},query,session]=await Promise.all([params,searchParams,communitySession()]);
   const filters={cursor:query.cursor,actor:query.actor,action:query.action,repository:query.repository};
@@ -33,7 +40,7 @@ export default async function Governance({params,searchParams}:{params:Promise<{
   return <div className={styles.explorer}>
     <header className={`community-heading ${styles.heading}`}>
       <div className={styles.headingRow}><div><h1>Tool governance</h1><p>The people, recommendations and decisions behind this tool.</p></div>
-        <span className={styles.viewerRole}>{data.capabilities.isAdmin ? "Super Administrator" : data.capabilities.canManage ? "Tool Maintainer" : session?.contributor ? "Community Member" : "Public view"}</span></div>
+        <span className={styles.viewerRole}>{data.capabilities.isAdmin ? "Viewing as Super Administrator" : data.capabilities.canManage ? "Viewing as Tool Maintainer" : session?.contributor ? "Viewing as Community Member" : "Public view"}</span></div>
     </header>
 
     {(data.pendingReceipts?.length||data.publishingAvailable===false)&&<aside className={styles.assurance} role="status"><p><strong>{data.pendingReceipts?.length?"Public log publication is pending":"Governance publishing is unavailable"}</strong></p><p>{data.pendingReceipts?.length?"Emergency access restrictions have taken effect and durable signed receipts have been saved. Their full public log records are pending.":"Existing public history remains readable. Ordinary access grants and recommendations cannot be published right now."}</p><p>Ordinary governance changes are paused until publication resumes. A receipt is a service attestation and has no independent witness or blockchain anchor.</p>{data.pendingReceipts?.map((receipt,index)=><p key={index}><a className="community-link" download={`governance-receipt-${index+1}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(receipt,null,2))}`}>Download signed receipt {index+1}</a></p>)}</aside>}

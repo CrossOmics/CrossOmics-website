@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { communitySignInPath } from "@/lib/community/return-path";
 import { communitySession } from "@/lib/community/service";
 import { NewBountyForm } from "../BountyForms";
+
+export const metadata: Metadata = { title: "Submit a development request", robots: { index: false } };
 
 export default async function NewBountyPage() {
   const session = await communitySession();

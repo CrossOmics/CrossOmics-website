@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { buildLineage, fitLineage, lineageNodeSize, lineageIssueLabels, zoomLineage, moveLineageGesture, type LineageGesture, type LineageView, type LineageNode } from "@/lib/community/lineage";
 import styles from "./VersionLineage.module.css";
 
@@ -38,8 +38,9 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
     const element = viewport.current;
     const observer = new ResizeObserver(() => updateView(fitLineage(layout, { width: element.clientWidth, height: element.clientHeight })));
     observer.observe(element);
+    // Plain scrolling keeps moving the page; Ctrl/⌘ + scroll (and trackpad pinch, which browsers send as Ctrl + wheel) zooms.
     const wheel = (event: WheelEvent) => {
-      if (!event.deltaY) return;
+      if (!event.deltaY || !(event.ctrlKey || event.metaKey)) return;
       event.preventDefault();
       const rect = element.getBoundingClientRect();
       const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1);
@@ -115,7 +116,7 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
         <button type="button" className="community-secondary" onClick={fit}>Fit to view</button>
         <button type="button" className="community-secondary" onClick={() => updateView(zoomLineage(viewRef.current,1,center()))}>Reset</button>
       </div>
-      <div className={styles.viewport} ref={viewport} tabIndex={0} role="group" aria-label={implementationLevel ? "Implementation lineage canvas" : "Version lineage canvas"}
+      <div className={styles.viewport} ref={viewport} style={{ "--lineage-height": `${Math.max(240, Math.min(390, layout.height + 64))}px` } as CSSProperties} tabIndex={0} role="group" aria-label={implementationLevel ? "Implementation lineage canvas" : "Version lineage canvas"}
         aria-describedby={`${graphId}-help`} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
         onPointerUp={endPointer} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
         onClickCapture={event => { if (suppressClick.current && event.detail !== 0) { event.preventDefault(); event.stopPropagation(); } }}
@@ -153,7 +154,7 @@ export default function VersionLineage({ versions, recommendedIds = [], details,
           })}
         </div>
       </div>
-      <p id={`${graphId}-help`} className={styles.help}>Drag to pan · Scroll, pinch or use + / − to zoom · Arrow keys pan the focused canvas</p>
+      <p id={`${graphId}-help`} className={styles.help}>Drag to pan · Pinch, Ctrl/⌘ + scroll or + / − to zoom · Arrow keys pan the focused canvas</p>
       {layout.nodes.some(node=>node.issue) && <p className={styles.warning} role="status">Some parent relationships are unavailable or invalid. Those versions are shown without a connecting parent.</p>}
       <p className={styles.selection} role="status">{implementationLevel ? "Selected implementation" : "Selected version"}: {versions[currentIndex]?.label}</p>
     </div>}

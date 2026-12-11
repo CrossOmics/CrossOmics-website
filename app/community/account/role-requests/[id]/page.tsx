@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireAccount} from "@/lib/community/account";
@@ -7,6 +8,8 @@ import {AccountUnavailable} from "../../AccountFrame";
 import ContributorId from "../../../mine/ContributorId";
 import {ReadResponse,ReviewRequest} from "../RequestActions";
 import styles from "../role-requests.module.css";
+
+export const metadata: Metadata = { title: "Role request", robots: { index: false } };
 export default async function RequestDetail({params}:{params:Promise<{id:string}>}){
  const {id}=await params;if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))notFound();
  const {session}=await requireAccount(`/community/account/role-requests/${id}`);if(!session?.contributor)return <AccountUnavailable/>;

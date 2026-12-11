@@ -3,12 +3,20 @@ import { test } from "node:test";
 import ts from "typescript";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 // Compile the pure projections using the project's TypeScript; no test-only runtime dependency.
 const require = createRequire(import.meta.url);
 require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileModule(readFileSync(filename, "utf8"), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
 }).outputText, filename);
+require.extensions[".tsx"] = (module, filename) => module._compile(ts.transpileModule(readFileSync(filename, "utf8"), {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX }
+}).outputText, filename);
+const Module = require("node:module"), resolveFilename = Module._resolveFilename;
+Module._resolveFilename = function (request, ...args) {
+  return resolveFilename.call(this, request.startsWith("@/") ? fileURLToPath(new URL("../" + request.slice(2), import.meta.url)) : request, ...args);
+};
 async function loadProjection(name) { return require(`../lib/community/${name}.ts`); }
 const repositories = await loadProjection("repositories");
 const ranking = await loadProjection("ranking");
@@ -294,4 +302,30 @@ test("community dates use one day format and leave unknown values alone", async 
   assert.equal(formatDay("2026-11-09"), "Nov 9, 2026");
   assert.equal(formatDay("2026-11-19T23:30:00Z"), "Nov 19, 2026");
   assert.equal(formatDay("not a date"), "not a date");
+});
+
+test("generated sign-in logins never appear as public handles", async () => {
+  const { memberLabel, publicLogin } = await loadProjection("names");
+  assert.equal(publicLogin("member-0577fb3a1e08de94"), null);
+  assert.equal(publicLogin("Sizchode"), "Sizchode");
+  assert.equal(memberLabel(null, "member-0577fb3a1e08de94"), "Community member");
+  assert.equal(memberLabel(null, "Sizchode"), "@Sizchode");
+  assert.equal(memberLabel("  Justin Xiao ", "member-0577fb3a1e08de94"), "Justin Xiao");
+});
+
+test("contribution records hide generated logins and fold long write-ups", async () => {
+  const { createElement } = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { default: ContributionList, summaryParts } = require("../app/community/ContributionList.tsx");
+  const summary = ["Independent chunks.", "Thread-safe writes.", "Faster merge.", "Test coverage."].join("\n");
+  assert.deepEqual(summaryParts(summary), ["Independent chunks.\nThread-safe writes.", "Faster merge.\nTest coverage."]);
+  assert.deepEqual(summaryParts("One.\nTwo.\nThree."), ["One.\nTwo.\nThree.", null]);
+  const item = { id: "c1", type: "algorithm", projectScope: "commons", catalogId: "cp_star", subjectName: "STAR", subjectKind: "tool",
+    contributor: { name: null, login: "member-0577fb3a1e08de94", slug: null }, occurredOn: "2026-11-09", channel: "web",
+    summary, projectUrl: null, evidenceUrl: null, impact: [] };
+  const html = renderToStaticMarkup(createElement(ContributionList, { items: [item] }));
+  assert.doesNotMatch(html, /member-0577/);
+  assert.match(html, /Community member/);
+  assert.match(html, /<details class="community-record-more"><summary>Show full description<\/summary>/);
+  assert.match(html, /Nov 9, 2026/);
 });

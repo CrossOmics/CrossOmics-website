@@ -3,7 +3,7 @@ import Link from "next/link";
 import RoleGuide, { FlowArrow, FlowStep, InvitationRoutes, Workflow } from "../RoleGuide";
 import styles from "../role-guide.module.css";
 
-export const metadata: Metadata = { title: "Become a tool maintainer | CrossOmics", description: "Follow the invitation, approval and acceptance process to maintain a published tool." };
+export const metadata: Metadata = { title: "Become a tool maintainer", description: "Follow the invitation, approval and acceptance process to maintain a published tool." };
 
 export default function ToolMaintainerGuide() {
   return <RoleGuide role="tool-maintainer" title="Become a tool maintainer" summary="Join a published tool’s maintenance team through an approved invitation. Tool submissions and author credit do not grant access.">

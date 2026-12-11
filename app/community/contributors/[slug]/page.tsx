@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { publicContributor } from "@/lib/community/service";
 import ContributorSections from "../../ContributorSections";
+import { publicLogin } from "@/lib/community/names";
 
 export default async function ContributorProfile({params,searchParams}: {
   params:Promise<{slug:string}>; searchParams:Promise<{maintainedPage?:string;originalPage?:string;updatePage?:string}>;
@@ -12,7 +13,7 @@ export default async function ContributorProfile({params,searchParams}: {
   return <>
     <header className="community-heading community-public-home">
       <div className="community-public-identity"><span className="community-account-avatar" aria-hidden>{([...data.contributor.name][0] ?? "").toUpperCase()}</span><div><h1>{data.contributor.name}</h1>
-        <p>Community member profile{data.contributor.login ? ` · @${data.contributor.login}` : ""}</p></div></div>
+        <p>Community member profile{publicLogin(data.contributor.login) ? ` · @${publicLogin(data.contributor.login)}` : ""}</p></div></div>
       <p>Research software maintained, shared and improved by {data.contributor.name}.</p>
     </header>
     <dl className="community-account-counts" aria-label="Public contribution summary">

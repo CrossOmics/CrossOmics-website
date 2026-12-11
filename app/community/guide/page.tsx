@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import roleStyles from "./role-guide.module.css";
+
+export const metadata: Metadata = { title: "User guide" };
 
 const sections = [
   ["getting-started", "Getting started"], ["finding-tools", "Finding tools"], ["lineage", "Understanding lineage"],

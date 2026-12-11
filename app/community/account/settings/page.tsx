@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { requireAccount } from "@/lib/community/account";
 import PublicName from "../../mine/PublicName";
 import ContributorId from "../../mine/ContributorId";
 import { AccountUnavailable } from "../AccountFrame";
+
+export const metadata: Metadata = { title: "Profile settings", robots: { index: false } };
 
 export default async function ProfileSettings() {
   const {session,profile} = await requireAccount("/community/account/settings");

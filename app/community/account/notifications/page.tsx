@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAccount } from "@/lib/community/account";
 import { myNotifications } from "@/lib/community/service";
@@ -6,6 +7,8 @@ import { AccountUnavailable } from "../AccountFrame";
 import InboxRefresh from "./InboxRefresh";
 import StatusPill from "../../StatusPill";
 import { expiryText } from "@/lib/community/governance-lifecycle";
+
+export const metadata: Metadata = { title: "Notifications", robots: { index: false } };
 
 const path = "/community/account/notifications";
 const date = (value: string) => new Intl.DateTimeFormat("en-US", {

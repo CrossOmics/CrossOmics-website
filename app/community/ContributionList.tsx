@@ -4,6 +4,7 @@ import type { Contribution } from "@/lib/community/types";
 import { impactMetrics, subjectKinds } from "@/lib/community/types";
 import { httpsUrl } from "@/lib/community/https-url";
 import { toolTypeLabel } from "@/lib/community/tool-types";
+import { memberLabel, publicLogin } from "@/lib/community/names";
 import ImpactForm from "./mine/ImpactForm";
 
 export default function ContributionList({ items, mine = false }: { items: Contribution[]; mine?: boolean }) {
@@ -19,9 +20,11 @@ export default function ContributionList({ items, mine = false }: { items: Contr
       {items.map((item) => {
         const project = httpsUrl(item.projectUrl);
         const evidence = httpsUrl(item.evidenceUrl);
-        const name = item.contributor.name || (item.contributor.login ? `@${item.contributor.login}` : "Community member");
+        const name = memberLabel(item.contributor.name, item.contributor.login);
+        const login = publicLogin(item.contributor.login);
         const memberHref = item.contributor.slug && /^contributor_[a-f0-9]{64}$/.test(item.contributor.slug)
-          ? `/community/contributors/${item.contributor.slug}` : "/community/contributors?" + new URLSearchParams({q:item.contributor.login || name});
+          ? `/community/contributors/${item.contributor.slug}` : login || item.contributor.name ? "/community/contributors?" + new URLSearchParams({q:login || name}) : null;
+        const [lead, more] = summaryParts(item.summary);
         return (
           <li key={item.id} className="community-record" id={`contribution-${item.id}`}>
             <div className="community-actions">
@@ -30,9 +33,10 @@ export default function ContributionList({ items, mine = false }: { items: Contr
             </div>
             <h3>{item.catalogId ? <Link href={`/community/catalog/${item.catalogId}`}>{item.subjectName}</Link> : item.subjectName}</h3>
             <p className="community-record-meta">
-              {subjectKinds[item.subjectKind]} · <Link href={memberHref}>{name}</Link> · <time dateTime={item.occurredOn}>{formatDay(item.occurredOn)}</time> · via {item.channel === "gardener" ? "Gardener" : "Web"}
+              {subjectKinds[item.subjectKind]} · {memberHref ? <Link href={memberHref}>{name}</Link> : name} · <time dateTime={item.occurredOn}>{formatDay(item.occurredOn)}</time> · via {item.channel === "gardener" ? "Gardener" : "Web"}
             </p>
-            <p className="community-record-copy">{item.summary}</p>
+            <p className="community-record-copy">{lead}</p>
+            {more && <details className="community-record-more"><summary>Show full description</summary><p className="community-record-copy">{more}</p></details>}
             <div className="community-actions">
               {evidence && <a className="community-link" href={evidence}>Verification <span aria-hidden>↗</span></a>}
               {project && <a className="community-link" href={project}>Source repository <span aria-hidden>↗</span></a>}
@@ -55,6 +59,13 @@ export default function ContributionList({ items, mine = false }: { items: Contr
       })}
     </ul>
   );
+}
+
+/** Long write-ups show their first lines and fold the rest, so one record cannot fill the page. */
+export function summaryParts(summary: string, visibleLines = 2): [string, string | null] {
+  const lines = summary.trim().split(/\n+/);
+  if (lines.length <= visibleLines + 1) return [summary.trim(), null];
+  return [lines.slice(0, visibleLines).join("\n"), lines.slice(visibleLines).join("\n")];
 }
 
 export function ContributionPager({ route, page, hasMore, catalogId, repository }: { route: string; page: number; hasMore: boolean; catalogId?: string; repository?: string }) {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import AccountFrame from "../../account/AccountFrame";
 import { redirect } from "next/navigation";
 import { communitySignInPath } from "@/lib/community/return-path";
@@ -8,6 +9,10 @@ import { httpsUrl } from "@/lib/community/https-url";
 import RegistryCredits from "../../RegistryCredits";
 import RegistryMetadata from "../../RegistryMetadata";
 import ReviewForm from "./ReviewForm";
+import { memberLabel } from "@/lib/community/names";
+import { formatDay } from "@/lib/community/dates";
+
+export const metadata: Metadata = { title: "Tool submissions", robots: { index: false } };
 
 const path = "/community/registry/submissions";
 const statuses = { submitted: "Awaiting review", published: "Published", rejected: "Rejected" };
@@ -45,7 +50,7 @@ export default async function RegistrySubmissions({ searchParams }: { searchPara
                         <span className="community-tag">{registryTypes[item.type]}</span>
                         <span className="community-tag">{statuses[item.status]}</span>
                       </div>
-                      <p>Submitted by @{item.contributor.login} · {item.createdAt.slice(0, 10)}</p>
+                      <p>Submitted by {memberLabel(null, item.contributor.login)} · {formatDay(item.createdAt)}</p>
                       <p>{item.changeSummary || item.description}</p>
                       {item.upstreamCitation && <div><h3>Upstream citation</h3><p className="community-citation">{item.upstreamCitation}</p></div>}
                       {item.citation && <div><h3>{item.type === "original" ? "Citation information" : item.updateAuthors ? "Update citation" : "Recorded citation"}</h3><p className="community-citation">{item.citation}</p></div>}

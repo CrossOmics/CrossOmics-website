@@ -84,7 +84,8 @@ export async function communityCatalog(filters: { q?: string; kind?: string } = 
   }
 }
 
-export async function communityCatalogItem(id: string) {
+// Request-scoped cache: a tool page and its metadata read the same record once.
+export const communityCatalogItem = cache(async function communityCatalogItem(id: string) {
   const query = new URLSearchParams({ id });
   try {
     const data = await communityData<{ item: RegistryItem }>(`catalog?${query}`);
@@ -94,7 +95,7 @@ export async function communityCatalogItem(id: string) {
     if (error instanceof ServiceError && error.status === 404) return { item: null };
     return null;
   }
-}
+});
 
 export function communityContributions(filters: { mine?: boolean; page?: string; catalogId?: string; repository?: string }) {
   const query = new URLSearchParams();
@@ -147,7 +148,7 @@ export async function registryV2Catalog(filters: { q?: string; type?: string } =
   }
 }
 
-export async function registryV2Item(id: string) {
+export const registryV2Item = cache(async function registryV2Item(id: string) {
   try {
     const data = await communityData<{ item: RegistryItemV2 | null }>("catalog/" + encodeURIComponent(id), false, "v2");
     const item = data.item && isToolKind(data.item.kind) ? normalizeRegistryItem(data.item) : null;
@@ -155,7 +156,7 @@ export async function registryV2Item(id: string) {
   } catch (error) {
     return error instanceof ServiceError && error.status === 404 ? { item: null } : null;
   }
-}
+});
 
 export function registryV2Submissions(all: boolean) {
   return communityData<{ submissions: RegistrySubmissionV2[] }>(

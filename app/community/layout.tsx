@@ -10,7 +10,7 @@ import "./community.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "CrossOmics Community",
+  title: { absolute: "CrossOmics Community", template: "%s · CrossOmics" },
   description: "Discover, improve and maintain scientific tools through transparent community contributions."
 };
 

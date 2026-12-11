@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import SubmissionChoices from "./SubmissionChoices";
+
+export const metadata: Metadata = { title: "Contribute" };
 
 export default async function SubmitPage({ searchParams }: { searchParams: Promise<{ catalogId?: string; mode?: string }> }) {
   const query = await searchParams;

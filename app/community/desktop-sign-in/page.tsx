@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { communitySession, desktopAuthAttempt } from "@/lib/community/service";
+
+export const metadata: Metadata = { title: "Connect Gardener", robots: { index: false } };
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 

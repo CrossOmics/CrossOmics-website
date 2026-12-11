@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { communityCatalogItem, communitySession, registryV2Item, toolManagement, toolGovernance } from "@/lib/community/service";
@@ -10,6 +11,11 @@ import ToolLineage from "./ToolLineage";
 import { ToolLineageProvider, ToolLineageToggle } from "./ToolLineageDisclosure";
 import ToolOverview from "./ToolOverview";
 import { httpsUrl } from "@/lib/community/https-url";
+import { toolMetadata } from "@/lib/community/page-metadata";
+
+export function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  return params.then(({ id }) => toolMetadata(id));
+}
 
 export default async function RegistryDetail({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, session] = await Promise.all([params, communitySession()]);
