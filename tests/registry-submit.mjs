@@ -21,6 +21,20 @@ const pipeline = {
 };
 
 const governanceEventFixture={hash:"c".repeat(64),signature:"public-signature",body:{schemaVersion:1,logId:"fixture-log",sequence:2,eventId:"00000000-0000-4000-8000-000000000001",toolId:"cp_managed",action:"recommendation.changed",actor:{id:"member-public",name:"Tool maintainer"},recordedAt:"2026-11-22T00:00:00Z",policyVersion:"v1",reason:"Fixed commit reviewed",previousEventHash:"b".repeat(64),beforeStateHash:"a".repeat(64),afterStateHash:"d".repeat(64),change:{field:"recommendations",before:[],after:[{repository:"https://github.com/example/pipeline",versionId:"cv_example",commit:"a".repeat(40),label:"v1"}]},references:[{kind:"authority",id:"00000000-0000-4000-8000-000000000010"}]}};
+const eventIds={invite:"00000000-0000-4000-8000-000000000040",expired:"00000000-0000-4000-8000-000000000041",remove:"00000000-0000-4000-8000-000000000042",global:"00000000-0000-4000-8000-000000000043",grant:"00000000-0000-4000-8000-000000000044"};
+const fixtureProposal=(overrides)=>({id:"00000000-0000-4000-8000-000000000050",kind:"invite",candidate:{id:"candidate-public",name:"Fixture candidate"},subjectId:null,proposer:{id:"admin-public",name:"@fixture-admin"},memberIds:[],membershipVersion:1,approvalRule:"administrator",approverIds:["admin-public"],policyVersion:"2.0",required:1,votes:[{actorId:"admin-public",eventId:eventIds.invite}],status:"awaiting_acceptance",createdAt:"2026-11-22T00:00:00Z",expiresAt:"2099-11-29T00:00:00Z",reason:"Join the team",createdEventId:eventIds.invite,acceptedEventId:null,...overrides});
+const fixtureEvent=(eventId,overrides)=>({hash:"c".repeat(64),signature:"public-signature",body:{schemaVersion:1,logId:"fixture-log",sequence:7,eventId,toolId:"cp_events",action:"maintainer.invited",actor:{id:"admin-public",name:"@fixture-admin"},recordedAt:"2026-11-22T00:00:00Z",policyVersion:"2.0",reason:"Join the team",previousEventHash:"b".repeat(64),beforeStateHash:"a".repeat(64),afterStateHash:"d".repeat(64),change:{field:"proposal",before:null,after:fixtureProposal()},references:[],...overrides}});
+const expiredA=fixtureProposal({id:"00000000-0000-4000-8000-000000000051",createdEventId:"00000000-0000-4000-8000-000000000061",candidate:{id:"c-a",name:"First expired candidate"},status:"expired"});
+const expiredB=fixtureProposal({id:"00000000-0000-4000-8000-000000000052",createdEventId:"00000000-0000-4000-8000-000000000062",kind:"add",approvalRule:"head",candidate:{id:"c-b",name:"Second expired candidate"},votes:[],status:"expired"});
+const removal=fixtureProposal({id:"00000000-0000-4000-8000-000000000053",kind:"remove",candidate:null,subjectId:"gone-public",approvalRule:"majority",required:2,votes:[],createdEventId:eventIds.remove,status:"superseded"});
+const lifecycleEvents={
+ [eventIds.invite]:{event:fixtureEvent(eventIds.invite),dependencies:[]},
+ [eventIds.expired]:{event:fixtureEvent(eventIds.expired,{action:"proposal.expired",actor:{id:"system",name:"Community service"},reason:"The seven-day proposal acceptance period elapsed.",change:{field:"proposals",before:[],after:[expiredA,expiredB]},references:[{id:expiredA.createdEventId,kind:"proposal"},{id:expiredB.createdEventId,kind:"proposal"}]}),dependencies:[]},
+ [eventIds.remove]:{event:fixtureEvent(eventIds.remove,{action:"proposal.created",reason:"Stepping back",change:{field:"proposal",before:null,after:removal},references:[{id:eventIds.grant,kind:"authority"}]}),dependencies:[fixtureEvent(eventIds.grant,{action:"maintainer.accepted",change:{field:"members",before:[],after:[{actorId:"gone-public",name:"Former maintainer"}]}})]},
+ [eventIds.global]:{event:fixtureEvent(eventIds.global,{toolId:"global",action:"administrators.observed",actor:{id:"system",name:"Community service"},reason:"Observed administrators.",change:{field:"administrators",before:null,after:["admin-public"]}}),dependencies:[]}
+};
+const lifecycleState={toolId:"cp_events",version:9,membershipVersion:1,policyVersion:"2.0",headMaintainerId:null,members:[],recommendations:[],adminPick:null,lastEventHash:null,proposals:[fixtureProposal({status:"effective",acceptedEventId:"00000000-0000-4000-8000-000000000045"}),expiredA,expiredB,removal]};
+const fixtureCheckpoint={body:{logId:"fixture-log",keyId:"fixture-key",treeSize:9,rootHash:"e".repeat(64),lastEventHash:"c".repeat(64),stateHash:"d".repeat(64),previousCheckpointHash:null,recordedAt:"2026-11-22T00:00:00Z"},signature:"public-signature"};
 const managed = { ...pipeline, id: "cp_managed", name: "Managed tool", maintainers: [{ name: "Tool maintainer" }], recommendedVersionIds: ["cv_recommended"],
   versions: [...pipeline.versions, { ...pipeline.versions[0], id: "cv_recommended", type: "update", label: "Recommended update", parent: "cv_example", updateAuthors: [{ name: "NuSTAR Developer" }], upstreamCitation: "Upstream paper citation", citation: "NuSTAR software citation", maintainers: [{ name: "Version-only maintainer" }] }] };
 
@@ -46,6 +60,12 @@ before(async () => {
       }));
     } else if(request.url==="/api/community/v2/governance/events/00000000-0000-4000-8000-000000000001"){
       response.end(JSON.stringify({event:governanceEventFixture,dependencies:[],checkpoint:{body:{logId:"fixture-log",keyId:"fixture-key",treeSize:2,rootHash:"e".repeat(64),lastEventHash:governanceEventFixture.hash,stateHash:"d".repeat(64),previousCheckpointHash:null,recordedAt:"2026-11-22T00:00:00Z"},signature:"public-signature"},assurance:{signatureType:"service",independentWitnesses:false,blockchainAnchored:false}}));
+    } else if(request.url?.startsWith("/api/community/v2/governance/events/")&&lifecycleEvents[request.url.split("/").pop()]){
+      const fixture=lifecycleEvents[request.url.split("/").pop()];
+      response.end(JSON.stringify({...fixture,checkpoint:fixtureCheckpoint,assurance:{signatureType:"service",independentWitnesses:false,blockchainAnchored:false}}));
+    } else if(request.url?.startsWith("/api/community/v2/catalog/cp_events/governance")){
+      if(mode==="unavailable"){response.writeHead(503).end("{}");return;}
+      response.end(JSON.stringify({available:true,publishingAvailable:true,pendingReceipts:[],state:lifecycleState,events:[lifecycleEvents[eventIds.invite].event,lifecycleEvents[eventIds.expired].event],hasMore:false,cursor:null,capabilities:{canManage:false,isAdmin:false,actorId:null},assurance:{signatureType:"service",independentWitnesses:false,blockchainAnchored:false}}));
     } else if(request.url==="/api/community/v2/catalog/cp_managed/governance/reviews"){
       reviewRequests.set(mode,(reviewRequests.get(mode)||0)+1);
       if(!["governance","reviewer"].includes(mode)){response.writeHead(403).end("{}");return;}
@@ -704,7 +724,39 @@ test("enabled management replaces direct maintainer assignments with governance"
 
 test("event details show fixed commits, missing authority evidence and scoped download links",async()=>{
  const response=await fetch(base+"/community/catalog/cp_managed/governance/events/00000000-0000-4000-8000-000000000001");assert.equal(response.status,200);const html=(await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,"");
- assert.match(html,/Team recommendation changed/);assert.match(html,/Governance dependencies/);assert.match(html,/Evidence incomplete/);assert.match(html,/github.com\/example\/pipeline\/commit\/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/);assert.match(html,/Download evidence package/);assert.match(html,/not personal user signatures|No independent witnesses/i);assert.doesNotMatch(html,/community_session=|candidateId|privateKey/);
+ assert.match(html,/Team recommendation changed/);assert.match(html,/Based on/);assert.match(html,/Event #<!-- -->\d+|Event #\d+/);assert.match(html,/Evidence incomplete/);assert.match(html,/github.com\/example\/pipeline\/commit\/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/);assert.match(html,/Download evidence package/);assert.match(html,/not personal user signatures|No independent witnesses/i);assert.doesNotMatch(html,/community_session=|candidateId|privateKey/);
+});
+
+test("event lifecycle follows the current public state and says when it falls back to the recorded copy",async()=>{
+ const strip=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,"");
+ const current=strip(await (await fetch(base+"/community/catalog/cp_events/governance/events/"+eventIds.invite)).text());
+ assert.match(current,/Invitation for Fixture candidate/);assert.match(current,/Fixture candidate accepted/);assert.match(current,/Joins the maintenance team/);
+ assert.doesNotMatch(current,/Showing the status recorded/);assert.match(current,/View acceptance record/);
+ const recorded=strip(await (await fetch(base+"/community/catalog/cp_events/governance/events/"+eventIds.invite,{headers:{cookie:"community_session=unavailable"}})).text());
+ assert.match(recorded,/Waiting for Fixture candidate to accept/);assert.match(recorded,/Showing the status recorded on/);
+});
+
+test("expiry events list every closed proposal and removals keep the published member name",async()=>{
+ const strip=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,"");
+ const expired=strip(await (await fetch(base+"/community/catalog/cp_events/governance/events/"+eventIds.expired)).text());
+ assert.match(expired,/2 proposals expired/);assert.match(expired,/Proposals expired/);
+ assert.match(expired,/Invitation for First expired candidate/);assert.match(expired,/Proposal to add Second expired candidate/);
+ const removed=strip(await (await fetch(base+"/community/catalog/cp_events/governance/events/"+eventIds.remove)).text());
+ assert.match(removed,/Proposal to remove Former maintainer/);assert.match(removed,/Superseded by a later team change/);
+});
+
+test("team proposal cards and public log rows share the lifecycle and status labels",async()=>{
+ const strip=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,"");
+ const team=strip(await (await fetch(base+"/community/catalog/cp_events/governance?tab=team")).text());
+ assert.match(team,/Invitation for Fixture candidate/);assert.match(team,/community-pill/);assert.match(team,/Fixture candidate accepted/);
+ assert.match(team,/Proposal to remove a maintainer|Proposal to remove Former maintainer/);
+ const log=strip(await (await fetch(base+"/community/catalog/cp_events/governance")).text());
+ assert.match(log,/Invitation for Fixture candidate/);assert.match(log,/2 proposals expired/);assert.match(log,/Completed/);assert.match(log,/Event #(<!-- -->)?7/);assert.match(log,/Nov 22, 2026 · 00:00 UTC/);
+});
+
+test("platform-wide events are labelled instead of being attributed to the tool in the address",async()=>{
+ const html=(await (await fetch(base+"/community/catalog/cp_events/governance/events/"+eventIds.global)).text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,"");
+ assert.match(html,/Platform-wide/);assert.match(html,/applies to every tool/);assert.match(html,/Recorded by Community service/);
 });
 
 test("pending emergency restrictions remain visible alongside readable public history",async()=>{
@@ -882,6 +934,7 @@ test("notifications show private invitation context, direct proposal links, coun
  assert.match(html,/href="\/community\/catalog\/cp_managed\/governance\?tab=team#proposal-00000000-0000-4000-8000-000000000002"/);
  assert.match(html,/aria-label="Notifications, 21 items need attention"/);assert.match(html,/href="\/community\/account\/notifications\?page=2"/);
  assert.match(html,/aria-current="page"[^>]*>Notifications/);
+ assert.match(html,/community-pill community-pill-pending[^>]*>Awaiting your (acceptance|approval)/);assert.match(html,/Expires [A-Z][a-z]{2} \d{1,2}, \d{4} · \d+ days? left/);
  const {html:empty}=await accountPage("/community/account/notifications");assert.match(empty,/No notifications need attention/);
  for(const mode of ["notifications-error","notifications-old","legacy"]){const {html:failure}=await accountPage("/community/account/notifications",mode);assert.match(failure,/Notifications are temporarily unavailable/);assert.doesNotMatch(failure,/No notifications need attention/);}
  const {html:invalid}=await accountPage("/community/account/notifications?page=wat","notifications");assert.match(invalid,/Choose a valid page/);

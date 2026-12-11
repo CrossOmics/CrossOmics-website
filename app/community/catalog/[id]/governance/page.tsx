@@ -3,8 +3,10 @@ import { communitySession, toolGovernance, toolGovernanceReviews, roleRequest } 
 import { maintainerRequestCandidate } from "@/lib/community/role-requests";
 import { governanceActionLabel } from "@/lib/community/governance";
 import { communitySignInPath } from "@/lib/community/return-path";
+import { actorNames, eventHeadline, eventProposals, formatGovernanceTime, proposalStatus, shortId } from "@/lib/community/governance-lifecycle";
 import GovernanceTeam from "./GovernanceTeam";
 import UpdateReviewQueue from "./UpdateReviewQueue";
+import StatusPill from "../../../StatusPill";
 import styles from "./governance.module.css";
 
 type Query = { tab?: string; cursor?: string; actor?: string; action?: string; repository?: string; request?: string };
@@ -14,7 +16,7 @@ export default async function Governance({params,searchParams}:{params:Promise<{
   const {data}=await toolGovernance(id,filters);
   const path=`/community/catalog/${encodeURIComponent(id)}/governance`,tab=query.tab==="team"?"team":query.tab==="evidence"?"evidence":"log";
   if(!data)return <section className="community-notice"><h1>Governance is unavailable</h1><p>The public governance service has no available record for this tool, or is temporarily unavailable. Refresh to try again.</p></section>;
-  const {state}=data;
+  const {state}=data,names=actorNames(state,data.events);
   const requestId = typeof query.request === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(query.request) ? query.request : null;
   const canPrepare = tab === "team" && Boolean(session?.contributor) && (data.capabilities.canManage || data.capabilities.isAdmin);
   const [reviews,application] = await Promise.all([
@@ -37,7 +39,14 @@ export default async function Governance({params,searchParams}:{params:Promise<{
     <nav className={styles.tabs} aria-label="Governance views"><Link href={path} aria-current={tab==="log"?"page":undefined}>Public log</Link><Link href={path+"?tab=team"} aria-current={tab==="team"?"page":undefined}>Team and proposals</Link><Link href={path+"?tab=evidence"} aria-current={tab==="evidence"?"page":undefined}>Evidence and trust</Link></nav>
     {tab==="log"&&<section><h2>Public log</h2><p>Open an event for its recorded changes, authority and approval references. Global sequence numbers can skip here because this view is scoped to one tool.</p>
       <form className={styles.filters} action={path}><label>Actor public ID<input name="actor" defaultValue={query.actor} /></label><label>Action<input name="action" defaultValue={query.action} placeholder="recommend" /></label><label>Repository URL<input name="repository" type="url" defaultValue={query.repository} /></label><button className="community-secondary">Filter log</button>{Object.values(filters).some(Boolean)&&<Link className="community-link" href={path}>Clear filters</Link>}</form>
-      {!data.events.length?<p className="community-notice">No public events match this view.</p>:<ol className={styles.events}>{data.events.map(event=><li key={event.body.eventId}><h3><Link className="community-link" href={`${path}/events/${event.body.eventId}`}>{governanceActionLabel(event.body.action)}</Link></h3><p>{event.body.reason}</p><p className={styles.meta}>{event.body.actor.name} · <time dateTime={event.body.recordedAt}>{event.body.recordedAt}</time> · Sequence {event.body.sequence}</p><p className={styles.meta}>{event.body.references.length} governance references · Hash <code>{event.hash}</code></p></li>)}</ol>}
+      {!data.events.length?<p className="community-notice">No public events match this view.</p>:<ol className={styles.events}>{data.events.map(event=>{
+        const label=governanceActionLabel(event.body.action),proposals=event.body.toolId==="global"?[]:eventProposals(event.body,state).map(item=>item.proposal);
+        const headline=eventHeadline(event.body,proposals,names,label),status=proposals.length===1?proposalStatus(proposals[0]):null,time=formatGovernanceTime(event.body.recordedAt);
+        return <li key={event.body.eventId}>
+          <div className={styles.eventRowHead}><div>{headline!==label&&<span className={styles.kicker}>{label}</span>}<h3><Link className="community-link" href={`${path}/events/${event.body.eventId}`}>{headline}</Link></h3></div>{status&&<StatusPill label={status.label} tone={status.tone} />}</div>
+          {event.body.reason&&<p>{event.body.reason}</p>}
+          <p className={styles.meta}>{event.body.actor.name} · <time dateTime={event.body.recordedAt}>{time.label}</time> · Event #{event.body.sequence}{event.body.toolId==="global"?" · Platform-wide":""} · {event.body.references.length} references · Hash <code title={event.hash}>{shortId(event.hash)}</code></p>
+        </li>;})}</ol>}
       {data.hasMore&&data.cursor&&<Link className="community-secondary" href={path+"?"+new URLSearchParams({...Object.fromEntries(Object.entries(filters).filter((entry):entry is [string,string]=>!!entry[1])),cursor:data.cursor})}>Older events</Link>}
     </section>}
     {tab === "team" && <GovernanceTeam data={data} requestCandidate={requestCandidate} path={path} signedIn={!!session?.contributor}

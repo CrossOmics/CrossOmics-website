@@ -4,6 +4,8 @@ import { myNotifications } from "@/lib/community/service";
 import { isInvitationNotification, notificationPath } from "@/lib/community/notifications";
 import { AccountUnavailable } from "../AccountFrame";
 import InboxRefresh from "./InboxRefresh";
+import StatusPill from "../../StatusPill";
+import { expiryText } from "@/lib/community/governance-lifecycle";
 
 const path = "/community/account/notifications";
 const date = (value: string) => new Intl.DateTimeFormat("en-US", {
@@ -32,9 +34,10 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
           <article className="community-invitation" aria-labelledby={`notification-${item.kind}-${item.id}`}>
             <span className="community-invitation-avatar" aria-hidden="true">{[...title][0]}</span>
             <div className="community-invitation-body"><p className="community-invitation-kind">{category}</p>
+              {invitation && <p className="community-invitation-status"><StatusPill label={Date.parse(invitation.expiresAt) <= Date.now() ? "Expired" : headApproval ? "Awaiting your approval" : "Awaiting your acceptance"} tone={Date.parse(invitation.expiresAt) <= Date.now() ? "stopped" : "pending"} /></p>}
               <h3 id={`notification-${item.kind}-${item.id}`}>{title}</h3><p>{item.senderName}{headApproval ? " proposed a new maintainer for your approval." : invitation ? " invited you to join the maintenance team." : item.kind === "role_request" ? " submitted a role request for review." : " responded to your role request."}</p>
               <p className="community-invitation-reason">{item.reason}</p>
-              <p className="community-invitation-dates">Received <time dateTime={item.createdAt}>{date(item.createdAt)}</time>{invitation && <><br />Expires <time dateTime={invitation.expiresAt}>{date(invitation.expiresAt)}</time></>}</p>
+              <p className="community-invitation-dates">Received <time dateTime={item.createdAt}>{date(item.createdAt)}</time>{invitation && <><br /><time dateTime={invitation.expiresAt}>{expiryText(invitation.expiresAt)}</time></>}</p>
             </div>
             <Link className="community-secondary" href={notificationPath(item)}>{headApproval ? "Review proposal" : invitation ? "View invitation" : item.kind === "role_request" ? "Review request" : "View response"}</Link>
           </article>
