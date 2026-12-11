@@ -217,3 +217,24 @@
 .lifecycleGroup { display: flex; flex-direction: column; gap: 24px; }
 .explorer .lifecycleGroup h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; letter-spacing: 0; }
 .proposalProgress { margin-top: 18px; }
+
+/* Evidence check results */
+.checkTableBox { margin-top: 14px; overflow-x: auto; background: #fff; border: 1px solid var(--log-border); border-radius: 10px; }
+.checkTable { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
+.checkTable th, .checkTable td { text-align: left; vertical-align: top; padding: 10px 14px; border-top: 1px solid var(--log-border); }
+.checkTable thead th { border-top: 0; font-size: 12px; font-weight: 600; color: var(--quiet); background: #f8fafd; }
+.checkTable tbody th { font-weight: 600; white-space: nowrap; color: var(--community-ink); }
+.checkTable td:nth-child(2) { color: var(--quiet); }
+.checkTable td:last-child { min-width: 200px; }
+.checkDetail { display: block; margin-top: 6px; color: var(--community-ink); overflow-wrap: anywhere; }
+.checkTableBox { container-type: inline-size; }
+@container (max-width: 620px) {
+  .checkTable { min-width: 0; }
+  .checkTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .checkTable tr { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-top: 1px solid var(--log-border); }
+  .checkTable tbody tr:first-child { border-top: 0; }
+  .checkTable th, .checkTable td { display: block; padding: 0; border: 0; }
+  .checkTable tbody th { white-space: normal; }
+  .checkTable td:last-child { min-width: 0; }
+  .checkDetail { margin-top: 4px; }
+}

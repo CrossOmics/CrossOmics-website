@@ -174,7 +174,7 @@ export function repositorySummary(item: RepositoryItem, repository: RepositoryGr
   const published = repository.latestPublished;
   const evidence = published && "evidence_url" in published ? httpsUrl(published.evidence_url) : null;
   const benchmark = httpsUrl(repository.benchmark?.url) || (published && "verificationKind" in published && published.verificationKind === "benchmark" ? evidence : null);
-  const sentences = (published?.improvement ?? "").split(/\n+|(?<=[.!?])\s+(?=[A-Z])/).map(value => value.trim()).filter(Boolean);
+  const sentences = (published?.improvement ?? "").replace(/([^\n])\n(?!\n)/g, "$1 ").split(/\n{2,}|(?<=[.!?])\s+(?=[A-Z])/).map(value => value.trim()).filter(Boolean);
   const compatibility = sentences.filter(value => /\b(?:compatib|requires? |does not support|native index)/i.test(value)).join(" ");
   const performance = sentences.filter(value => /\b(?:performance|benchmark|wall time|peak rss)\b/i.test(value)).join(" ");
   const purpose = repository.highlights?.join(" ") || sentences.find(value => !/\b(?:compatib|requires? |does not support|native index|performance|benchmark|wall time|peak rss)/i.test(value)) || repository.description || (repository.primary ? item.description : "Implementation details have not been provided.");

@@ -228,6 +228,14 @@ test("implementation projection diagnoses ambiguous origins and repository cycle
   assert.ok(cycle.every(node=>node.parent===null&&node.issue==="cycle"));
 });
 
+test("value summary keeps hard-wrapped sentences whole",()=>{
+  const improvement="NuSTAR is a refactored reimplementation based on STAR 2.7.11b.\nIt introduces a modular C++20 architecture, libsais-based suffix-array\nconstruction.\n\nNuSTAR requires its own native index and does not support every STAR\nworkflow. Performance measurements for the current implementation\nare pending.";
+  const tool=item([version("nustar",nuStar,"2026-11-25",null,{improvement})],{id:"cp_star"});
+  const summary=repositories.repositorySummary(tool,repositories.repositoryGroups(tool)[0]);
+  assert.equal(summary.compatibility,"NuSTAR requires its own native index and does not support every STAR workflow.");
+  assert.equal(summary.performance,"Performance measurements for the current implementation are pending.");
+});
+
 test("value summary preserves published compatibility and pending performance without fabricating results",()=>{
   const improvement="NuSTAR is a refactored reimplementation based on STAR 2.7.11b.\nIt introduces a modular C++20 architecture.\nNuSTAR requires its own native index and does not support every STAR workflow. Performance measurements for the current implementation are pending.";
   const tool=item([version("nustar",nuStar,"2026-11-25",null,{improvement})],{id:"cp_star"});

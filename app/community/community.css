@@ -13,6 +13,8 @@
   --community-success-soft: #e6f4ea;
   --community-stopped: #5f6368;
   --community-stopped-soft: #f1f3f4;
+  --community-failed: #b3261e;
+  --community-failed-soft: #fce8e6;
   --community-rule: #e3e3e3;
   --community-rule-strong: #c4c7c5;
   flex: 1;
@@ -739,4 +741,48 @@
 .community-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .community-pill-pending { background: var(--community-pending-soft); color: var(--community-pending-ink); }
 .community-pill-done { background: var(--community-success-soft); color: var(--community-success); }
+.community-pill-failed { background: var(--community-failed-soft); color: var(--community-failed); }
 .community-pill-info { background: var(--community-paper); color: var(--community-accent); }
+
+/* Version details: compact card */
+.community-version { display: flex; flex-direction: column; gap: 12px; }
+.community-record.community-version > * + * { margin-top: 0; }
+.community-version-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.community-version-head h4 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+.community-version-meta { font-size: 14px; color: var(--community-quiet); }
+.community-version-links { display: flex; align-items: center; gap: 18px; margin-left: auto; font-size: 14px; font-weight: 500; }
+.community-version-links .community-version-details-link { margin-left: 0; }
+.community-version-manage { position: relative; }
+.community-version-manage > summary { list-style: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--community-border); border-radius: 10px; color: var(--community-quiet); cursor: pointer; }
+.community-version-manage > summary::-webkit-details-marker { display: none; }
+.community-version-manage[open] > summary { background: var(--community-paper); color: var(--community-ink); }
+.community-version-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(420px, calc(100vw - 48px)); padding: 6px 16px 16px; background: #fff; border: 1px solid var(--community-border); border-radius: 12px; box-shadow: 0 12px 32px rgba(24, 46, 74, .14); font-weight: 400; }
+.community-version-menu .community-app-access { margin-top: 10px; }
+.community-version-summary { margin: 0; font-size: 15px; line-height: 1.6; max-width: 80ch; }
+.community-version-byline { margin: 0; font-size: 14px; color: var(--community-quiet); }
+.community-version-byline strong { color: var(--community-ink); font-weight: 600; }
+.community-version-issue { margin: 0; font-size: 14px; color: var(--community-pending-ink); }
+.community-version-more { display: flex; flex-wrap: wrap; gap: 4px 22px; padding-top: 12px; border-top: 1px solid var(--community-border); font-size: 14px; }
+.community-version-more > details > summary { cursor: pointer; color: var(--community-accent); font-weight: 500; min-height: 32px; display: inline-flex; align-items: center; }
+.community-version-more > details[open] { flex-basis: 100%; }
+.community-version-more > details[open] > summary { margin-bottom: 8px; }
+.community-version-more .community-citation { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--community-paper); line-height: 1.6; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .community-version-links { margin-left: 0; width: 100%; } .community-version-menu { right: auto; left: 0; } }
+
+/* Repository versions: compact card, same pattern as the version card */
+.community-repository-compact { display: flex; flex-direction: column; gap: 10px; }
+.community-repository-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.community-repository-head h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.community-repository-head .community-pinned-tag { font-size: 12px; }
+.community-repository-meta { font-size: 13px; color: var(--community-quiet); }
+.community-repository-meta time { color: var(--community-ink); font-weight: 500; }
+.community-repository-head .community-repository-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-left: auto; font-size: 14px; font-weight: 500; }
+.community-repository-compact > .community-repository-description { margin: 0; max-width: 85ch; font-size: 15px; line-height: 1.6; }
+.community-repository-pick { margin: 0; font-size: 13px; color: var(--community-quiet); }
+.community-repository-more { display: flex; flex-wrap: wrap; gap: 0 22px; padding-top: 10px; border-top: 1px solid var(--community-border); }
+.community-repository-more > .community-repository-details { margin: 0; }
+.community-repository-more > .community-repository-details > summary { color: var(--community-accent); font-size: 14px; font-weight: 500; min-height: 36px; display: inline-flex; align-items: center; cursor: pointer; }
+.community-repository-more > .community-repository-details[open] { flex-basis: 100%; }
+.community-repository-more .community-record-list { margin-top: 6px; }
+.community-repository-more .community-update-details .community-record, .community-repository-more .community-record { padding: 18px 20px; background: #fff; border: 1px solid var(--community-border); border-radius: 12px; }
+@media (max-width: 640px) { .community-repository-head .community-repository-links { margin-left: 0; width: 100%; } }
