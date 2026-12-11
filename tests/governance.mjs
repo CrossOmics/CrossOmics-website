@@ -32,6 +32,21 @@ test('truncated events and altered inclusion proof are rejected',async()=>{
  assert.equal(typeof api.verifyGovernanceEvidence,'function');const data=evidence();data.events=[];assert.equal((await api.verifyGovernanceEvidence(data,data.trust)).valid,false);
  const bad=evidence();bad.proof=[{side:'right',hash:'f'.repeat(64)}];assert.equal((await api.verifyGovernanceEvidence(bad,bad.trust)).valid,false);
 });
+test('each evidence check is reported separately so a reader can see which one failed',async()=>{
+ const data=evidence(),status=result=>Object.fromEntries(result.checks.map(check=>[check.key,check.status]));
+ const ok=await api.verifyGovernanceEvidence(data,data.trust);
+ assert.deepEqual(ok.checks.map(check=>check.key),['hashes','signatures','chain','inclusion','appendOnly','trustRoot']);
+ assert.deepEqual(status(ok),{hashes:'passed',signatures:'passed',chain:'passed',inclusion:'passed',appendOnly:'not_applicable',trustRoot:'passed'});
+ assert.ok(ok.checks.every(check=>check.label&&check.description&&check.detail));
+ const tampered=evidence();tampered.events[0].body.reason='Rewritten';const changed=await api.verifyGovernanceEvidence(tampered,tampered.trust);
+ assert.equal(changed.valid,false);assert.equal(status(changed).hashes,'failed');assert.equal(status(changed).signatures,'failed');assert.equal(status(changed).trustRoot,'passed');
+ assert.equal(changed.message,'An event hash does not match its content.');
+ const other=evidence(),swapped=await api.verifyGovernanceEvidence(other,data.trust);
+ assert.equal(status(swapped).trustRoot,'failed');assert.equal(status(swapped).signatures,'failed');assert.equal(status(swapped).hashes,'passed');
+ assert.equal(swapped.message,'The evidence does not match the supplied trust root.');
+ const empty=evidence();empty.events=[];const truncated=await api.verifyGovernanceEvidence(empty,empty.trust);
+ assert.equal(truncated.valid,false);assert.ok(truncated.checks.every(check=>check.status==='not_run'));assert.equal(truncated.message,'Missing or truncated event history.');
+});
 test('proposal actions use current membership and candidate identity without granting access',()=>{
  assert.equal(typeof api.proposalActions,'function');
  const p={status:'voting',candidate:{id:'candidate',name:'Sam'},memberIds:['member'],votes:[],membershipVersion:2,expiresAt:'2099-01-01T00:00:00Z'};

@@ -91,8 +91,15 @@ test('editing a trust configuration clears an earlier successful evidence result
  try{
   await act(()=>root.render(createElement(Verifier,{key:'trust-edit',eventId:evidence.events[0].body.eventId})));
   await act(()=>document.querySelector('button').click());await finishVerification();assert.match(document.querySelector('[role="status"]').textContent,/Cryptographic checks passed/);
+  const rows=[...document.querySelectorAll('tbody tr')].map(row=>[row.getAttribute('data-check'),row.getAttribute('data-status')]);assert.equal(rows.length,6);assert.ok(rows.every(([,state])=>state==='passed'||state==='not_applicable'));assert.match(document.querySelector('table').textContent,/Public key match/);
   await changeTrust(JSON.stringify({...evidence.trust,keyId:'unverified-key'}));assert.equal(Boolean(document.querySelector('[role="status"]')),false);assert.doesNotMatch(document.body.textContent,/Cryptographic checks passed/);
  }finally{fetchHandler=null;}
+});
+test('the evidence checker links to a downloadable copy of the trust configuration',async()=>{
+ const Verifier=require('../app/community/catalog/[id]/governance/EvidenceVerifier.tsx').default;
+ await act(()=>root.render(createElement(Verifier,{key:'trust-link',eventId:'00000000-0000-4000-8000-000000000001'})));
+ const link=[...document.querySelectorAll('a')].find(item=>/Download the current trust configuration/.test(item.textContent));
+ assert.ok(link);assert.equal(link.getAttribute('href'),'/api/community/v2/governance/trust-config');assert.equal(link.getAttribute('download'),'crossomics-governance-trust.json');
 });
 test('a result from verification started before a trust edit cannot appear afterward',async()=>{
  const Verifier=require('../app/community/catalog/[id]/governance/EvidenceVerifier.tsx').default,evidence=signedEvidence();

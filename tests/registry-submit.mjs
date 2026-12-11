@@ -666,6 +666,10 @@ test('Tool versions retain full detail cards and expose a lineage view without b
   assert.match(html, /Recommended update/);
   assert.match(html, /NuSTAR Developer/);
   assert.match(html, /Withdraw this version/);
+  assert.match(html, /Update by <strong>NuSTAR Developer<\/strong>/);
+  assert.match(html, /<summary>All credits<\/summary>/);
+  assert.match(html, /<summary>Upstream citation<\/summary>/);
+  assert.match(html, /<details class="community-version-manage"><summary aria-label="Manage [^"]+"/);
 });
 
 

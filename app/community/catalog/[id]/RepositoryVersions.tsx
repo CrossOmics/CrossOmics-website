@@ -6,6 +6,8 @@ import type { GovernanceState } from "@/lib/community/governance";
 import { browseRepositories, repositoryAnchorId, repositoryGroups, repositoryVersionDate, repositorySummary, sameRepository, type RepositoryItem } from "@/lib/community/repositories";
 import VersionDetails from "./VersionDetails";
 
+const displayDate = (value: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value));
+
 export default function RepositoryVersions({ item, governanceState, v2 = false, canManage = false }: {
   item: RepositoryItem; v2?: boolean; canManage?: boolean; governanceState?: GovernanceState;
 }) {
@@ -66,42 +68,46 @@ export default function RepositoryVersions({ item, governanceState, v2 = false, 
         const { evidence, benchmark } = summary;
         const picks = governanceState?.recommendations.filter(target => sameRepository(target.repository, repo.url)) ?? [];
         const adminOnly = governanceState ? !!governanceState.adminPick && sameRepository(governanceState.adminPick.repository, repo.url) && !picks.length : repo.adminSelected;
-        return <li key={repo.url} id={repositoryAnchorId(repo.url) ?? undefined} tabIndex={-1} className={`community-repository${repo.pinned ? " is-pinned" : ""}`} data-repository={repo.url}>
-          <div className="community-repository-heading"><div>
-            <div className="community-repository-title"><h3>{repo.name}</h3>
-              {repo.pinned && <span className="community-tag community-pinned-tag">{adminOnly ? "Platform endorsement" : "Maintainer Pick"}</span>}
-              <span className="community-repository-kind">{repo.primary ? "Original repository" : "Community implementation"}</span>
-              {typeof repo.stars === "number" && <span className="community-repository-path">{repo.stars.toLocaleString("en-US")} stars</span>}
-            </div>
-          </div><p className="community-latest">{date?.kind === "publication" ? "Latest publication" : "Latest update"}<br />{date ? <time dateTime={date.value}>{date.value.slice(0, 10)}</time> : "Date unavailable"}</p></div>
+        const lineage = latest ? repo.lineage.find(entry => entry.version.id === latest.id) : undefined;
+        const meta = [
+          repo.primary ? "Original repository" : "Community implementation",
+          typeof repo.stars === "number" ? `${repo.stars.toLocaleString("en-US")} stars` : null
+        ].filter(Boolean).join(" · ");
+        return <li key={repo.url} id={repositoryAnchorId(repo.url) ?? undefined} tabIndex={-1} className={`community-repository community-repository-compact${repo.pinned ? " is-pinned" : ""}`} data-repository={repo.url}>
+          <header className="community-repository-head">
+            <h3>{repo.name}</h3>
+            {repo.pinned && <span className="community-tag community-pinned-tag">{adminOnly ? "Platform endorsement" : "Maintainer Pick"}</span>}
+            <span className="community-repository-meta">{meta} · {date?.kind === "publication" ? "Latest publication" : "Latest update"} {date ? <time dateTime={date.value}>{displayDate(date.value)}</time> : "date unavailable"}</span>
+            <nav className="community-repository-links" aria-label={`${repo.name} links`}>
+              <a className="community-link" href={repo.url}>View repository</a>
+              <Link className="community-link" href={`/community/activity?${new URLSearchParams({ catalogId: item.id, repository: repo.url })}`}>View contributions</Link>
+              <Link className="community-link" href={`/community/catalog/${item.id}/governance?${new URLSearchParams({ repository: repo.url })}`}>Governance</Link>
+            </nav>
+          </header>
           <p className="community-repository-description">{summary.purpose}</p>
-          <div className="community-repository-footer">
-          <details className="community-update-details community-repository-details"><summary>{latest?.source === "repository" ? "Repository details" : latest?.withdrawn ? "Withdrawn version and credits" : "Update details and credits"}</summary>
-          <dl className="community-value-summary">
-            <div><dt>Compatibility</dt><dd>{summary.compatibility}</dd></div>
-            <div><dt>Performance</dt><dd>{summary.performance}</dd></div>
-            <div><dt>Evidence</dt><dd className="community-value-evidence">{benchmark && <a className="community-link" href={benchmark}>Benchmark report ↗</a>}
-              {evidence && evidence !== benchmark && <a className="community-link" href={evidence}>{/\/pull\/\d+(?:$|[/?#])/.test(evidence) ? "Pull request evidence" : "Submitted evidence"} ↗</a>}
-              {!benchmark && !evidence && "No review or benchmark evidence provided."}</dd></div>
-          </dl>
-          {repo.benchmark && benchmark && (repo.benchmark.wallTime || repo.benchmark.peakRss) && <dl className="community-benchmark-metrics">
-            {repo.benchmark.wallTime && <div><dt>Wall time</dt><dd>{repo.benchmark.wallTime}</dd></div>}
-            {repo.benchmark.peakRss && <div><dt>Peak RSS</dt><dd>{repo.benchmark.peakRss}</dd></div>}
-          </dl>}
-          {picks.filter(target => target.versionId).map(target => <p className="community-repository-path" key={target.versionId}>Pick applies to {target.label || "a specific published version"}.</p>)}
-          {latest && <ul className="community-record-list">
-            <VersionDetails version={latest} parent={repo.lineage.find(entry => entry.version.id === latest.id)?.parent ?? null}
-              upstreamParent={repo.lineage.find(entry => entry.version.id === latest.id)?.upstreamParent ?? null}
-              issue={repo.lineage.find(entry => entry.version.id === latest.id)?.issue ?? null} pipelineId={item.id}
-              canManage={canManage && latest.source !== "repository"} v2={v2}
-              recommended={"recommendedVersionIds" in item && !!item.recommendedVersionIds?.includes(latest.id)} />
-          </ul>}
-          </details>
-          <div className="community-actions community-repository-links">
-            <a className="community-link" href={repo.url}>View repository</a>
-            <Link className="community-link" href={`/community/activity?${new URLSearchParams({ catalogId: item.id, repository: repo.url })}`}>View contributions</Link>
-            <Link className="community-link" href={`/community/catalog/${item.id}/governance?${new URLSearchParams({ repository: repo.url })}`}>Governance</Link>
-          </div>
+          {picks.filter(target => target.versionId).map(target => <p className="community-repository-pick" key={target.versionId}>Pick applies to {target.label || "a specific published version"}.</p>)}
+          <div className="community-repository-more">
+            {latest && <details className="community-update-details community-repository-details"><summary>{latest.source === "repository" ? "Repository details" : latest.withdrawn ? "Withdrawn version and credits" : "Update details and credits"}</summary>
+              <ul className="community-record-list">
+                <VersionDetails version={latest} parent={lineage?.parent ?? null} upstreamParent={lineage?.upstreamParent ?? null}
+                  issue={lineage?.issue ?? null} pipelineId={item.id}
+                  canManage={canManage && latest.source !== "repository"} v2={v2}
+                  recommended={"recommendedVersionIds" in item && !!item.recommendedVersionIds?.includes(latest.id)} />
+              </ul>
+            </details>}
+            <details className="community-repository-details"><summary>Compatibility and evidence</summary>
+              <dl className="community-value-summary">
+                <div><dt>Compatibility</dt><dd>{summary.compatibility}</dd></div>
+                <div><dt>Performance</dt><dd>{summary.performance}</dd></div>
+                <div><dt>Evidence</dt><dd className="community-value-evidence">{benchmark && <a className="community-link" href={benchmark}>Benchmark report ↗</a>}
+                  {evidence && evidence !== benchmark && <a className="community-link" href={evidence}>{/\/pull\/\d+(?:$|[/?#])/.test(evidence) ? "Pull request evidence" : "Submitted evidence"} ↗</a>}
+                  {!benchmark && !evidence && "No review or benchmark evidence provided."}</dd></div>
+              </dl>
+              {repo.benchmark && benchmark && (repo.benchmark.wallTime || repo.benchmark.peakRss) && <dl className="community-benchmark-metrics">
+                {repo.benchmark.wallTime && <div><dt>Wall time</dt><dd>{repo.benchmark.wallTime}</dd></div>}
+                {repo.benchmark.peakRss && <div><dt>Peak RSS</dt><dd>{repo.benchmark.peakRss}</dd></div>}
+              </dl>}
+            </details>
           </div>
         </li>;
       })}</ul>}

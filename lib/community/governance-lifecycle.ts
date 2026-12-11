@@ -146,7 +146,7 @@ export function shortId(value: string, head = 8, tail = 5) {
   return value.length > head + tail + 1 ? `${value.slice(0, head)}…${value.slice(-tail)}` : value;
 }
 
-export type StatusTone = "pending" | "done" | "stopped" | "info";
+export type StatusTone = "pending" | "done" | "stopped" | "info" | "failed";
 
 /** One short status for lists and cards, using the same expiry rule as the lifecycle steps. */
 export function proposalStatus(proposal: GovernanceProposal, now = Date.now()): { label: string; tone: StatusTone } {
